@@ -42,7 +42,6 @@ body {
 body {
   font-family: var(--font-sans);
   background: linear-gradient(180deg, #fff5f7 0%, #fff8f9 50%, #fff5f7 100%);
-  background-attachment: fixed;
   color: var(--text-primary);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;

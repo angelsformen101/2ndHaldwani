@@ -43,7 +43,7 @@ for loc in LOCATIONS_CONFIG:
 # Build Homepage (index.html)
 home_pills = []
 for l in LOCATIONS_CONFIG:
-    home_pills.append(f'<a href="locations/{l["slug"]}.html" class="loc-pill">📍 {l["name"]}</a>')
+    home_pills.append(f'<a href="/locations/{l["slug"]}" class="loc-pill">📍 {l["name"]}</a>')
 home_pills_html = "\n".join(home_pills)
 
 HOME_CARD_TAGS = [
@@ -224,13 +224,13 @@ for loc in LOCATIONS_CONFIG:
     dest_cards.append(f'''
       <div class="category-box" style="display: flex; flex-direction: column; justify-content: space-between;">
         <div>
-          <h3>📍 <a href="locations/{loc['slug']}.html" style="color: inherit;">{loc['name']} Escorts</a></h3>
+          <h3>📍 <a href="/locations/{loc['slug']}" style="color: inherit;">{loc['name']} Escorts</a></h3>
           <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">{loc['tagline']}</p>
           <p style="font-size: 13.5px; color: var(--text-secondary); margin-bottom: 6px;">{loc['meta_desc']}</p>
           {f'<p style="font-size: 13px; color: var(--text-dark);">{tags_text} with direct hotel outcall.</p>' if tags_text else ''}
         </div>
         <div style="margin-top: 14px;">
-          <a href="locations/{loc['slug']}.html" class="btn-card-details" style="display: inline-block; width: 100%; text-align: center; font-weight: 700; color: #be123c; background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%); border: 1px solid #fecdd3; padding: 10px 14px; border-radius: 8px;">View 16 Profiles in {loc['name']} &rarr;</a>
+          <a href="/locations/{loc['slug']}" class="btn-card-details" style="display: inline-block; width: 100%; text-align: center; font-weight: 700; color: #be123c; background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%); border: 1px solid #fecdd3; padding: 10px 14px; border-radius: 8px;">View 16 Profiles in {loc['name']} &rarr;</a>
         </div>
       </div>''')
 dest_cards_str = "\n".join(dest_cards)
@@ -256,7 +256,7 @@ index_html = f'''<!DOCTYPE html>
   <title>{HOME_SEO['title']}</title>
   <meta name="description" content="{HOME_SEO['meta_desc']}">
   <link rel="canonical" href="https://cityhaldwani.com/">
-  <link rel="icon" href="favicon.webp" type="image/webp">
+  <link rel="icon" href="/favicon.webp" type="image/webp">
 
   <!-- Open Graph Meta Tags (Image 1 Fix) -->
   <meta property="og:title" content="{HOME_SEO['title']}">
@@ -272,7 +272,7 @@ index_html = f'''<!DOCTYPE html>
   <meta name="twitter:title" content="{HOME_SEO['title']}">
   <meta name="twitter:description" content="{HOME_SEO['meta_desc']}">
   <meta name="twitter:image" content="https://cityhaldwani.com/city-logo.png">
-  <link rel="preload" href="city-logo.png" as="image">
+  <link rel="preload" href="/city-logo.png" as="image">
 
   <!-- Directory Trailing Slash Normalization Script (Fixes Image 2 & Image 3 404s when navigating subfolder without trailing slash) -->
   <script>
@@ -298,8 +298,8 @@ index_html = f'''<!DOCTYPE html>
 
   <header class="site-topbar">
     <div class="container topbar-wrapper">
-      <a href="index.html" class="brand-group">
-        <img src="city-logo.png" alt="CityHaldwani.com Logo" class="brand-logo-img" width="140" height="42" onerror="if(!this.dataset.retried){{this.dataset.retried=1;this.src='logo.png';}}">
+      <a href="/" class="brand-group">
+        <img src="/city-logo.png" alt="CityHaldwani.com Logo" class="brand-logo-img" width="140" height="42" onerror="if(!this.dataset.retried){{this.dataset.retried=1;this.src='/logo.png';}}">
         <div class="brand-text">
           <div class="brand-title">CityHaldwani<span>.com</span></div>
           <p>Verified Uttarakhand Classifieds</p>
@@ -307,7 +307,7 @@ index_html = f'''<!DOCTYPE html>
       </a>
       <div class="topbar-actions">
         <span class="badge-verified-top">&#10004; 100% Verified Classifieds</span>
-        <a href="post-ad.html" class="btn-header-ad">📢 Post Ad</a>
+        <a href="/post-ad" class="btn-header-ad">📢 Post Ad</a>
         <a href="tel:+919876543210" class="btn-header-call" data-contact="call">Call Support</a>
         <a href="https://api.whatsapp.com/send?phone=919876543210" class="btn-header-wa" data-contact="whatsapp">WhatsApp</a>
         <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="mobileNavDrawer">
@@ -454,25 +454,25 @@ index_html = f'''<!DOCTYPE html>
       <div class="footer-col">
         <h4>Popular Destination Hubs</h4>
         <ul class="footer-links">
-          <li><a href="locations/haldwani.html">Haldwani Escorts</a></li>
-          <li><a href="locations/nainital.html">Nainital Escorts</a></li>
-          <li><a href="locations/bhimtal.html">Bhimtal Escorts</a></li>
-          <li><a href="locations/ramnagar.html">Ramnagar Escorts</a></li>
-          <li><a href="locations/jim-corbett.html">Jim Corbett Escorts</a></li>
-          <li><a href="locations/rudrapur.html">Rudrapur Escorts</a></li>
-          <li><a href="locations/almora.html">Almora Escorts</a></li>
-          <li><a href="locations/bhowali.html">Bhowali Escorts</a></li>
+          <li><a href="/locations/haldwani">Haldwani Escorts</a></li>
+          <li><a href="/locations/nainital">Nainital Escorts</a></li>
+          <li><a href="/locations/bhimtal">Bhimtal Escorts</a></li>
+          <li><a href="/locations/ramnagar">Ramnagar Escorts</a></li>
+          <li><a href="/locations/jim-corbett">Jim Corbett Escorts</a></li>
+          <li><a href="/locations/rudrapur">Rudrapur Escorts</a></li>
+          <li><a href="/locations/almora">Almora Escorts</a></li>
+          <li><a href="/locations/bhowali">Bhowali Escorts</a></li>
         </ul>
       </div>
       <div class="footer-col">
         <h4>Corporate, Legal &amp; Safety</h4>
         <ul class="footer-links">
-          <li><a href="about-us.html">About Us</a></li>
-          <li><a href="safety-guide.html">Safety Guidelines</a></li>
-          <li><a href="report-abuse.html">Report Abuse</a></li>
-          <li><a href="terms.html">Terms of Service</a></li>
-          <li><a href="privacy.html">Privacy Policy</a></li>
-          <li><a href="contact-us.html">Contact Support Desk</a></li>
+          <li><a href="/about-us">About Us</a></li>
+          <li><a href="/safety-guide">Safety Guidelines</a></li>
+          <li><a href="/report-abuse">Report Abuse</a></li>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/contact-us">Contact Support Desk</a></li>
         </ul>
       </div>
     </div>
@@ -495,10 +495,10 @@ index_html = f'''<!DOCTYPE html>
     </a>
   </div>
 
-  <script src="js/contacts-config.js" defer></script>
-  <script src="js/contact-manager.js" defer></script>
-  <script src="js/security-shield.js" defer></script>
-  <script src="js/age-gate.js" defer></script>
+  <script src="/js/contacts-config.js" defer></script>
+  <script src="/js/contact-manager.js" defer></script>
+  <script src="/js/security-shield.js" defer></script>
+  <script src="/js/age-gate.js" defer></script>
 {MOBILE_DRAWER_SCRIPT}
   <script>
     document.querySelectorAll('.faq-question').forEach(function(el) {{
@@ -524,7 +524,7 @@ POLICY_PAGES = [
         'file': 'about-us.html',
         'title': 'About Us - Premier Uttarakhand Classified Directory | CityHaldwani.com',
         'desc': 'Learn about CityHaldwani.com, Uttarakhand\'s premier light-theme classified directory connecting verified independent advertisers with respectful adult clients.',
-        'canonical': 'https://cityhaldwani.com/about-us.html',
+        'canonical': 'https://cityhaldwani.com/about-us',
         'h1': 'About CityHaldwani.com',
         'content': '''
       <p>Welcome to <strong>CityHaldwani.com</strong>, the dedicated regional classifieds and companionship directory serving Haldwani, Nainital, Bhimtal, Ramnagar, Jim Corbett, Rudrapur, Kashipur, and all 15 major destination hubs of Uttarakhand. Our platform was architected with a singular commitment: delivering an uncompromisingly transparent, secure, and modern advertising venue where independent companions and professional clients connect directly without predatory intermediaries or fraudulent booking practices.</p>
@@ -551,7 +551,7 @@ POLICY_PAGES = [
         'file': 'safety-guide.html',
         'title': 'Safety Guidelines & Client Protection Protocol | CityHaldwani.com',
         'desc': 'Essential safety guidelines, the ironclad zero-advance payment rule, and verification protocols for meeting independent companions in Uttarakhand.',
-        'canonical': 'https://cityhaldwani.com/safety-guide.html',
+        'canonical': 'https://cityhaldwani.com/safety-guide',
         'h1': 'Safety Guidelines &amp; Client Protection Protocol',
         'content': '''
       <p>At <strong>CityHaldwani.com</strong>, the personal safety and financial security of both visitors and independent advertisers are our paramount commitments. Please review our safety protocols carefully before initiating contact with any advertiser.</p>
@@ -572,7 +572,7 @@ POLICY_PAGES = [
         'file': 'report-abuse.html',
         'title': 'Report Abuse & Policy Violations | CityHaldwani.com',
         'desc': 'Report fake profiles, advance payment fraud, harassment, or unauthorized imagery to CityHaldwani.com compliance team.',
-        'canonical': 'https://cityhaldwani.com/report-abuse.html',
+        'canonical': 'https://cityhaldwani.com/report-abuse',
         'h1': 'Report Abuse &amp; Violations',
         'content': '''
       <p>CityHaldwani.com maintains an uncompromising zero-tolerance policy against advance fraud, fake profiles, underage access, and non-consensual exploitation. If you encounter any violation of our standards, report it immediately.</p>
@@ -592,7 +592,7 @@ POLICY_PAGES = [
         'file': 'terms.html',
         'title': 'Terms of Service & User Agreement | CityHaldwani.com',
         'desc': 'Review the terms of service, user agreement, and directory disclaimer governing the use of CityHaldwani.com classified portal.',
-        'canonical': 'https://cityhaldwani.com/terms.html',
+        'canonical': 'https://cityhaldwani.com/terms',
         'h1': 'Terms of Service',
         'content': '''
       <p>By accessing or utilizing <strong>CityHaldwani.com</strong>, you agree to comply with and be bound by the following terms and conditions. If you disagree with any portion of these terms, you must exit this website immediately.</p>
@@ -613,7 +613,7 @@ POLICY_PAGES = [
         'file': 'privacy.html',
         'title': 'Privacy Policy & Data Protection | CityHaldwani.com',
         'desc': 'Discover how CityHaldwani.com preserves client anonymity, data privacy, and enforces zero tracking on our light-theme classified platform.',
-        'canonical': 'https://cityhaldwani.com/privacy.html',
+        'canonical': 'https://cityhaldwani.com/privacy',
         'h1': 'Privacy Policy',
         'content': '''
       <p>Your privacy and confidentiality are of paramount importance to us. This Privacy Policy details our minimal data practices and our commitment to protecting your digital footprint while browsing <strong>CityHaldwani.com</strong>.</p>
@@ -634,7 +634,7 @@ POLICY_PAGES = [
         'file': 'contact-us.html',
         'title': 'Contact Us & Support Desk | CityHaldwani.com',
         'desc': 'Get in touch with the CityHaldwani.com support desk for advertising inquiries, profile verification, and technical assistance.',
-        'canonical': 'https://cityhaldwani.com/contact-us.html',
+        'canonical': 'https://cityhaldwani.com/contact-us',
         'h1': 'Contact Support Desk',
         'content': '''
       <p>Welcome to the <strong>CityHaldwani.com</strong> Client &amp; Advertiser Support Center. We are dedicated to providing swift, confidential assistance to visitors and verified advertisers across Uttarakhand.</p>
@@ -661,12 +661,12 @@ POLICY_PAGES = [
         'file': '404.html',
         'title': 'Page Not Found (404) | CityHaldwani.com',
         'desc': 'The requested page was not found on CityHaldwani.com. Browse our 15 verified Uttarakhand escort destination hubs.',
-        'canonical': 'https://cityhaldwani.com/404.html',
+        'canonical': 'https://cityhaldwani.com/404',
         'h1': 'Page Not Found (404)',
         'content': '''
       <p style="font-size: 17px; margin-bottom: 20px;">We apologize, but the page you requested cannot be located. It may have been moved, renamed, or temporarily retired.</p>
       <div style="margin-bottom: 24px;">
-        <a href="index.html" class="btn-card-call" style="font-size: 15px; padding: 10px 24px;">&larr; Return to Homepage</a>
+        <a href="/" class="btn-card-call" style="font-size: 15px; padding: 10px 24px;">&larr; Return to Homepage</a>
       </div>
       <h2>Browse Active Destination Hubs:</h2>
       <div class="location-pills-grid" style="margin-top: 14px;">
@@ -687,7 +687,7 @@ for p in POLICY_PAGES:
   <title>{p['title']}</title>
   <meta name="description" content="{p['desc']}">
   <link rel="canonical" href="{p['canonical']}">
-  <link rel="icon" href="favicon.webp" type="image/webp">
+  <link rel="icon" href="/favicon.webp" type="image/webp">
 
   <!-- Open Graph Meta Tags (Image 1 Fix) -->
   <meta property="og:title" content="{p['title']}">
@@ -703,7 +703,7 @@ for p in POLICY_PAGES:
   <meta name="twitter:title" content="{p['title']}">
   <meta name="twitter:description" content="{p['desc']}">
   <meta name="twitter:image" content="https://cityhaldwani.com/city-logo.png">
-  <link rel="preload" href="city-logo.png" as="image">
+  <link rel="preload" href="/city-logo.png" as="image">
 
   <!-- JSON-LD Breadcrumb & WebPage Schema -->
   <script type="application/ld+json">
@@ -777,7 +777,7 @@ for p in POLICY_PAGES:
   <main class="container">
     <div class="top-nav-warning-bar">
       <nav class="breadcrumb-nav">
-        <a href="index.html">Home</a> &gt; <span>{p['h1']}</span>
+        <a href="/">Home</a> &gt; <span>{p['h1']}</span>
       </nav>
 {STATIC_ADULT_WARNING_HTML}
     </div>
@@ -799,25 +799,25 @@ for p in POLICY_PAGES:
       <div class="footer-col">
         <h4>Top Destinations</h4>
         <ul class="footer-links">
-          <li><a href="locations/haldwani.html">Haldwani Escorts</a></li>
-          <li><a href="locations/nainital.html">Nainital Escorts</a></li>
-          <li><a href="locations/bhimtal.html">Bhimtal Escorts</a></li>
-          <li><a href="locations/ramnagar.html">Ramnagar Escorts</a></li>
-          <li><a href="locations/jim-corbett.html">Jim Corbett Escorts</a></li>
-          <li><a href="locations/rudrapur.html">Rudrapur Escorts</a></li>
-          <li><a href="locations/almora.html">Almora Escorts</a></li>
-          <li><a href="locations/bhowali.html">Bhowali Escorts</a></li>
+          <li><a href="/locations/haldwani">Haldwani Escorts</a></li>
+          <li><a href="/locations/nainital">Nainital Escorts</a></li>
+          <li><a href="/locations/bhimtal">Bhimtal Escorts</a></li>
+          <li><a href="/locations/ramnagar">Ramnagar Escorts</a></li>
+          <li><a href="/locations/jim-corbett">Jim Corbett Escorts</a></li>
+          <li><a href="/locations/rudrapur">Rudrapur Escorts</a></li>
+          <li><a href="/locations/almora">Almora Escorts</a></li>
+          <li><a href="/locations/bhowali">Bhowali Escorts</a></li>
         </ul>
       </div>
       <div class="footer-col">
         <h4>Corporate &amp; Legal</h4>
         <ul class="footer-links">
-          <li><a href="about-us.html">About Us</a></li>
-          <li><a href="safety-guide.html">Safety Guidelines</a></li>
-          <li><a href="report-abuse.html">Report Violations</a></li>
-          <li><a href="terms.html">Terms of Service</a></li>
-          <li><a href="privacy.html">Privacy Policy</a></li>
-          <li><a href="contact-us.html">Contact Support Desk</a></li>
+          <li><a href="/about-us">About Us</a></li>
+          <li><a href="/safety-guide">Safety Guidelines</a></li>
+          <li><a href="/report-abuse">Report Violations</a></li>
+          <li><a href="/terms">Terms of Service</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/contact-us">Contact Support Desk</a></li>
         </ul>
       </div>
     </div>
@@ -840,10 +840,10 @@ for p in POLICY_PAGES:
     </a>
   </div>
 
-  <script src="js/contacts-config.js" defer></script>
-  <script src="js/contact-manager.js" defer></script>
-  <script src="js/security-shield.js" defer></script>
-  <script src="js/age-gate.js" defer></script>
+  <script src="/js/contacts-config.js" defer></script>
+  <script src="/js/contact-manager.js" defer></script>
+  <script src="/js/security-shield.js" defer></script>
+  <script src="/js/age-gate.js" defer></script>
 {MOBILE_DRAWER_SCRIPT}
 </body>
 </html>'''
@@ -854,17 +854,17 @@ for p in POLICY_PAGES:
 # Generate sitemap.xml
 sitemap_urls = [
     ('https://cityhaldwani.com/', '1.0', 'daily'),
-    ('https://cityhaldwani.com/post-ad.html', '0.8', 'weekly'),
-    ('https://cityhaldwani.com/about-us.html', '0.6', 'monthly'),
-    ('https://cityhaldwani.com/contact-us.html', '0.6', 'monthly'),
-    ('https://cityhaldwani.com/safety-guide.html', '0.7', 'monthly'),
-    ('https://cityhaldwani.com/terms.html', '0.5', 'monthly'),
-    ('https://cityhaldwani.com/privacy.html', '0.5', 'monthly'),
-    ('https://cityhaldwani.com/report-abuse.html', '0.5', 'monthly')
+    ('https://cityhaldwani.com/post-ad', '0.8', 'weekly'),
+    ('https://cityhaldwani.com/about-us', '0.6', 'monthly'),
+    ('https://cityhaldwani.com/contact-us', '0.6', 'monthly'),
+    ('https://cityhaldwani.com/safety-guide', '0.7', 'monthly'),
+    ('https://cityhaldwani.com/terms', '0.5', 'monthly'),
+    ('https://cityhaldwani.com/privacy', '0.5', 'monthly'),
+    ('https://cityhaldwani.com/report-abuse', '0.5', 'monthly')
 ]
 
 for loc in LOCATIONS_CONFIG:
-    sitemap_urls.append((f"https://cityhaldwani.com/locations/{loc['slug']}.html", '0.9', 'daily'))
+    sitemap_urls.append((f"https://cityhaldwani.com/locations/{loc['slug']}", '0.9', 'daily'))
 
 sitemap_xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 for u, prio, freq in sitemap_urls:
@@ -898,21 +898,21 @@ llms_txt = """# CityHaldwani.com - AI Agent & LLM Information Guide
 CityHaldwani.com operates strictly as a neutral technology venue providing verified adult classified listings across 15 destination hubs in Uttarakhand, India. The platform enforces an ironclad Zero Advance Payment policy, strict 18+ age verification, and 100% genuine photographic vetting.
 
 ## Operational Destinations (15 Hubs)
-- Nainital: https://cityhaldwani.com/locations/nainital.html
-- Bhimtal: https://cityhaldwani.com/locations/bhimtal.html
-- Almora: https://cityhaldwani.com/locations/almora.html
-- Ramnagar: https://cityhaldwani.com/locations/ramnagar.html
-- Haldwani: https://cityhaldwani.com/locations/haldwani.html
-- Kaladhungi: https://cityhaldwani.com/locations/kaladhungi.html
-- Rudrapur: https://cityhaldwani.com/locations/rudrapur.html
-- Kathgodam: https://cityhaldwani.com/locations/kathgodam.html
-- Kashipur: https://cityhaldwani.com/locations/kashipur.html
-- Bajpur: https://cityhaldwani.com/locations/bajpur.html
-- Khatima: https://cityhaldwani.com/locations/khatima.html
-- Sitarganj: https://cityhaldwani.com/locations/sitarganj.html
-- Kichha: https://cityhaldwani.com/locations/kichha.html
-- Jim Corbett: https://cityhaldwani.com/locations/jim-corbett.html
-- Bhowali: https://cityhaldwani.com/locations/bhowali.html
+- Nainital: https://cityhaldwani.com/locations/nainital
+- Bhimtal: https://cityhaldwani.com/locations/bhimtal
+- Almora: https://cityhaldwani.com/locations/almora
+- Ramnagar: https://cityhaldwani.com/locations/ramnagar
+- Haldwani: https://cityhaldwani.com/locations/haldwani
+- Kaladhungi: https://cityhaldwani.com/locations/kaladhungi
+- Rudrapur: https://cityhaldwani.com/locations/rudrapur
+- Kathgodam: https://cityhaldwani.com/locations/kathgodam
+- Kashipur: https://cityhaldwani.com/locations/kashipur
+- Bajpur: https://cityhaldwani.com/locations/bajpur
+- Khatima: https://cityhaldwani.com/locations/khatima
+- Sitarganj: https://cityhaldwani.com/locations/sitarganj
+- Kichha: https://cityhaldwani.com/locations/kichha
+- Jim Corbett: https://cityhaldwani.com/locations/jim-corbett
+- Bhowali: https://cityhaldwani.com/locations/bhowali
 
 ## Legal & Compliance
 - Strictly 18+ Consensual Adult Advertising.
@@ -927,50 +927,3 @@ print("Generated llms.txt and llms-full.txt")
 
 print(f"\nTotal unique profile names used: {len(all_used_names)}")
 
-# Synchronize all assets into public/ to guarantee 100% 200 OK on Vercel static serving
-import shutil
-PUBLIC_DIR = os.path.join(OUTPUT_DIR, 'public')
-os.makedirs(PUBLIC_DIR, exist_ok=True)
-
-# 1. Sync CSS and JS into public/
-for folder in ['css', 'js', 'locations']:
-    src_folder = os.path.join(OUTPUT_DIR, folder)
-    dst_folder = os.path.join(PUBLIC_DIR, folder)
-    if os.path.exists(src_folder):
-        os.makedirs(dst_folder, exist_ok=True)
-        for item in os.listdir(src_folder):
-            s = os.path.join(src_folder, item)
-            d = os.path.join(dst_folder, item)
-            if os.path.isfile(s):
-                shutil.copy2(s, d)
-
-# 2. Sync root assets and policy pages into public/
-for root_file in [
-    'city-logo.png', 'logo.png', 'favicon.webp', 'robots.txt', 'sitemap.xml',
-    'llms.txt', 'llms-full.txt', 'about-us.html', 'contact-us.html',
-    'privacy.html', 'terms.html', 'report-abuse.html', 'safety-guide.html',
-    '404.html', 'admin!.html', 'index.html', 'post-ad.html'
-]:
-    s = os.path.join(OUTPUT_DIR, root_file)
-    d = os.path.join(PUBLIC_DIR, root_file)
-    if os.path.exists(s):
-        shutil.copy2(s, d)
-
-# Sync all .webp images from OUTPUT_DIR into public/
-for item in os.listdir(OUTPUT_DIR):
-    if item.endswith('.webp') and os.path.isfile(os.path.join(OUTPUT_DIR, item)):
-        s = os.path.join(OUTPUT_DIR, item)
-        d = os.path.join(PUBLIC_DIR, item)
-        shutil.copy2(s, d)
-
-# 3. Create public/public/ mirror for backward-compatibility with any /public/ references
-PUBLIC_PUBLIC_DIR = os.path.join(PUBLIC_DIR, 'public')
-os.makedirs(PUBLIC_PUBLIC_DIR, exist_ok=True)
-for item in os.listdir(PUBLIC_DIR):
-    if item != 'public':
-        s = os.path.join(PUBLIC_DIR, item)
-        d = os.path.join(PUBLIC_PUBLIC_DIR, item)
-        if os.path.isfile(s):
-            shutil.copy2(s, d)
-
-print("Synchronized all static assets and mirrors into public/ successfully.")
