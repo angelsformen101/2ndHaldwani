@@ -43,7 +43,7 @@ def build_mobile_drawer_html(rel_prefix='../', dest_prefix=''):
     <div class="drawer-body">
       <!-- Quick Contact Actions -->
       <div class="drawer-cta-group">
-        <a href="/post-ad" class="drawer-btn-ad">📢 Post Your Free Ad</a>
+        <a href="{rel_prefix}post-ad.html" class="drawer-btn-ad">📢 Post Your Free Ad</a>
         <div class="drawer-cta-row">
           <a href="tel:+919876543210" class="drawer-btn-call" data-contact="call">📞 Call Support</a>
           <a href="https://api.whatsapp.com/send?phone=919876543210" class="drawer-btn-wa" data-contact="whatsapp">💬 WhatsApp</a>
@@ -54,11 +54,11 @@ def build_mobile_drawer_html(rel_prefix='../', dest_prefix=''):
       <nav class="drawer-nav-section">
         <div class="drawer-section-title">Navigation</div>
         <ul class="drawer-nav-list">
-          <li><a href="/">🏠 Home Portal</a></li>
-          <li><a href="/post-ad">📢 Post Advertisement</a></li>
-          <li><a href="/safety-guide">🛡️ Safety &amp; Anti-Scam Guide</a></li>
-          <li><a href="/about-us">ℹ️ About CityHaldwani.com</a></li>
-          <li><a href="/contact-us">✉️ Contact Support Desk</a></li>
+          <li><a href="{rel_prefix}index.html">🏠 Home Portal</a></li>
+          <li><a href="{rel_prefix}post-ad.html">📢 Post Advertisement</a></li>
+          <li><a href="{rel_prefix}safety-guide.html">🛡️ Safety &amp; Anti-Scam Guide</a></li>
+          <li><a href="{rel_prefix}about-us.html">ℹ️ About CityHaldwani.com</a></li>
+          <li><a href="{rel_prefix}contact-us.html">✉️ Contact Support Desk</a></li>
         </ul>
       </nav>
 
@@ -66,21 +66,21 @@ def build_mobile_drawer_html(rel_prefix='../', dest_prefix=''):
       <div class="drawer-nav-section">
         <div class="drawer-section-title">📍 Explore 15 Destination Hubs</div>
         <div class="drawer-dest-grid">
-          <a href="/locations/nainital">📍 Nainital</a>
-          <a href="/locations/bhimtal">📍 Bhimtal</a>
-          <a href="/locations/almora">📍 Almora</a>
-          <a href="/locations/ramnagar">📍 Ramnagar</a>
-          <a href="/locations/haldwani">📍 Haldwani</a>
-          <a href="/locations/kaladhungi">📍 Kaladhungi</a>
-          <a href="/locations/rudrapur">📍 Rudrapur</a>
-          <a href="/locations/kathgodam">📍 Kathgodam</a>
-          <a href="/locations/kashipur">📍 Kashipur</a>
-          <a href="/locations/bajpur">📍 Bajpur</a>
-          <a href="/locations/khatima">📍 Khatima</a>
-          <a href="/locations/sitarganj">📍 Sitarganj</a>
-          <a href="/locations/kichha">📍 Kichha</a>
-          <a href="/locations/jim-corbett">📍 Jim Corbett</a>
-          <a href="/locations/bhowali">📍 Bhowali</a>
+          <a href="{dest_prefix}nainital.html">📍 Nainital</a>
+          <a href="{dest_prefix}bhimtal.html">📍 Bhimtal</a>
+          <a href="{dest_prefix}almora.html">📍 Almora</a>
+          <a href="{dest_prefix}ramnagar.html">📍 Ramnagar</a>
+          <a href="{dest_prefix}haldwani.html">📍 Haldwani</a>
+          <a href="{dest_prefix}kaladhungi.html">📍 Kaladhungi</a>
+          <a href="{dest_prefix}rudrapur.html">📍 Rudrapur</a>
+          <a href="{dest_prefix}kathgodam.html">📍 Kathgodam</a>
+          <a href="{dest_prefix}kashipur.html">📍 Kashipur</a>
+          <a href="{dest_prefix}bajpur.html">📍 Bajpur</a>
+          <a href="{dest_prefix}khatima.html">📍 Khatima</a>
+          <a href="{dest_prefix}sitarganj.html">📍 Sitarganj</a>
+          <a href="{dest_prefix}kichha.html">📍 Kichha</a>
+          <a href="{dest_prefix}jim-corbett.html">📍 Jim Corbett</a>
+          <a href="{dest_prefix}bhowali.html">📍 Bhowali</a>
         </div>
       </div>
 
@@ -88,9 +88,9 @@ def build_mobile_drawer_html(rel_prefix='../', dest_prefix=''):
       <nav class="drawer-nav-section">
         <div class="drawer-section-title">Legal, Safety &amp; Discretion</div>
         <ul class="drawer-nav-list small">
-          <li><a href="/terms">⚖️ Terms of Service</a></li>
-          <li><a href="/privacy">🔒 Privacy Policy</a></li>
-          <li><a href="/report-abuse">🚨 Report Abuse &amp; Misconduct</a></li>
+          <li><a href="{rel_prefix}terms.html">⚖️ Terms of Service</a></li>
+          <li><a href="{rel_prefix}privacy.html">🔒 Privacy Policy</a></li>
+          <li><a href="{rel_prefix}report-abuse.html">🚨 Report Abuse &amp; Misconduct</a></li>
         </ul>
       </nav>
 
@@ -337,7 +337,7 @@ def render_profile_card(name, city_name, age, index, img_alias, rel_prefix='../'
         <article class="profile-card" id="profile-{name.lower()}">
           <div class="card-media">
             <span class="vip-ribbon">VIP</span>
-            <img src="/{img_alias}" alt="{name} - {full_sentence_title} in {city_name}" loading="lazy" decoding="async" width="185" height="245" onerror="if(!this.dataset.retried){{this.dataset.retried=1;this.src='/city-logo.png';}}">
+            <img src="{rel_prefix}public/{img_alias}" alt="{name} - {full_sentence_title} in {city_name}" loading="lazy" decoding="async" width="185" height="245" onerror="if(!this.dataset.retried){{this.dataset.retried=1;this.src='{rel_prefix}public/city-logo.png';}}">
             <span class="photo-count-pill">📷 {photo_count} Photos</span>
           </div>
           <div class="card-content">
@@ -600,8 +600,8 @@ def build_location_page(loc, start_name_idx):
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
         "name": f"CityHaldwani.com - {city_name} Escort Service",
-        "image": "https://cityhaldwani.com/city-logo.png",
-        "url": f"https://cityhaldwani.com/locations/{slug}",
+        "image": "https://cityhaldwani.com/public/city-logo.png",
+        "url": f"https://cityhaldwani.com/locations/{slug}.html",
         "telephone": "+919876543210",
         "priceRange": "₹1500 - ₹10000",
         "address": {
@@ -622,7 +622,7 @@ def build_location_page(loc, start_name_idx):
     pills = []
     for l in LOCATIONS_CONFIG:
         active_cls = " active" if l['slug'] == slug else ""
-        pills.append(f'<a href="/locations/{l["slug"]}" class="loc-pill{active_cls}">📍 {l["name"]}</a>')
+        pills.append(f'<a href="{l["slug"]}.html" class="loc-pill{active_cls}">📍 {l["name"]}</a>')
     pills_html = "\n".join(pills)
 
     # Popular Searches Section for location
@@ -653,16 +653,16 @@ def build_location_page(loc, start_name_idx):
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{title}</title>
   <meta name="description" content="{meta_desc}">
-  <link rel="canonical" href="https://cityhaldwani.com/locations/{slug}">
-  <link rel="icon" href="/favicon.webp" type="image/webp">
-  <link rel="preload" href="/city-logo.png" as="image">
+  <link rel="canonical" href="https://cityhaldwani.com/locations/{slug}.html">
+  <link rel="icon" href="../public/favicon.webp" type="image/webp">
+  <link rel="preload" href="../public/city-logo.png" as="image">
 
   <!-- Open Graph Meta Tags (Image 1 Fix) -->
   <meta property="og:title" content="{title}">
   <meta property="og:description" content="{meta_desc}">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://cityhaldwani.com/locations/{slug}">
-  <meta property="og:image" content="https://cityhaldwani.com/city-logo.png">
+  <meta property="og:url" content="https://cityhaldwani.com/locations/{slug}.html">
+  <meta property="og:image" content="https://cityhaldwani.com/public/city-logo.png">
   <meta property="og:site_name" content="CityHaldwani.com">
 
   <!-- X / Twitter Card Meta Tags (Image 1 Fix) -->
@@ -670,7 +670,7 @@ def build_location_page(loc, start_name_idx):
   <meta name="twitter:site" content="@CityHaldwani">
   <meta name="twitter:title" content="{title}">
   <meta name="twitter:description" content="{meta_desc}">
-  <meta name="twitter:image" content="https://cityhaldwani.com/city-logo.png">
+  <meta name="twitter:image" content="https://cityhaldwani.com/public/city-logo.png">
 
   <style>
 {EMBEDDED_CSS}
@@ -686,8 +686,8 @@ def build_location_page(loc, start_name_idx):
 
   <header class="site-topbar">
     <div class="container topbar-wrapper">
-      <a href="/" class="brand-group">
-        <img src="/city-logo.png" alt="CityHaldwani.com Logo" class="brand-logo-img" width="140" height="42" onerror="if(!this.dataset.retried){{this.dataset.retried=1;this.src='/logo.png';}}else if(this.dataset.retried==1){{this.dataset.retried=2;this.src='/city-logo.png';}}">
+      <a href="../index.html" class="brand-group">
+        <img src="../public/city-logo.png" alt="CityHaldwani.com Logo" class="brand-logo-img" width="140" height="42" onerror="if(!this.dataset.retried){{this.dataset.retried=1;this.src='../public/logo.png';}}else if(this.dataset.retried==1){{this.dataset.retried=2;this.src='../public/city-logo.png';}}">
         <div class="brand-text">
           <div class="brand-title">CityHaldwani<span>.com</span></div>
           <p>Verified Uttarakhand Classifieds</p>
@@ -695,7 +695,7 @@ def build_location_page(loc, start_name_idx):
       </a>
       <div class="topbar-actions">
         <span class="badge-verified-top">&#10004; 100% Genuine Profiles</span>
-        <a href="/post-ad" class="btn-header-ad">📢 Post Ad</a>
+        <a href="../post-ad.html" class="btn-header-ad">📢 Post Ad</a>
         <a href="tel:+919876543210" class="btn-header-call" data-contact="call">Call Support</a>
         <a href="https://api.whatsapp.com/send?phone=919876543210" class="btn-header-wa" data-contact="whatsapp">WhatsApp</a>
         <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Open Navigation Menu" aria-expanded="false" aria-controls="mobileNavDrawer">
@@ -712,7 +712,7 @@ def build_location_page(loc, start_name_idx):
   <main class="container">
     <div class="top-nav-warning-bar">
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
-        <a href="/">Home</a> &gt; <a href="/#locations">Uttarakhand</a> &gt; <span>{city_name} Escorts</span>
+        <a href="../index.html">Home</a> &gt; <a href="../index.html#locations">Uttarakhand</a> &gt; <span>{city_name} Escorts</span>
       </nav>
 {STATIC_ADULT_WARNING_HTML}
     </div>
@@ -788,25 +788,25 @@ def build_location_page(loc, start_name_idx):
       <div class="footer-col">
         <h4>Top Uttarakhand Hubs</h4>
         <ul class="footer-links">
-          <li><a href="/locations/haldwani">Haldwani Escorts</a></li>
-          <li><a href="/locations/nainital">Nainital Escorts</a></li>
-          <li><a href="/locations/bhimtal">Bhimtal Escorts</a></li>
-          <li><a href="/locations/ramnagar">Ramnagar Escorts</a></li>
-          <li><a href="/locations/jim-corbett">Jim Corbett Escorts</a></li>
-          <li><a href="/locations/rudrapur">Rudrapur Escorts</a></li>
-          <li><a href="/locations/almora">Almora Escorts</a></li>
-          <li><a href="/locations/bhowali">Bhowali Escorts</a></li>
+          <li><a href="haldwani.html">Haldwani Escorts</a></li>
+          <li><a href="nainital.html">Nainital Escorts</a></li>
+          <li><a href="bhimtal.html">Bhimtal Escorts</a></li>
+          <li><a href="ramnagar.html">Ramnagar Escorts</a></li>
+          <li><a href="jim-corbett.html">Jim Corbett Escorts</a></li>
+          <li><a href="rudrapur.html">Rudrapur Escorts</a></li>
+          <li><a href="almora.html">Almora Escorts</a></li>
+          <li><a href="bhowali.html">Bhowali Escorts</a></li>
         </ul>
       </div>
       <div class="footer-col">
         <h4>Corporate &amp; Safety</h4>
         <ul class="footer-links">
-          <li><a href="/about-us">About Us</a></li>
-          <li><a href="/safety-guide">Safety Guidelines</a></li>
-          <li><a href="/report-abuse">Report Violations</a></li>
-          <li><a href="/terms">Terms of Service</a></li>
-          <li><a href="/privacy">Privacy Policy</a></li>
-          <li><a href="/contact-us">Contact Support Desk</a></li>
+          <li><a href="../about-us.html">About Us</a></li>
+          <li><a href="../safety-guide.html">Safety Guidelines</a></li>
+          <li><a href="../report-abuse.html">Report Violations</a></li>
+          <li><a href="../terms.html">Terms of Service</a></li>
+          <li><a href="../privacy.html">Privacy Policy</a></li>
+          <li><a href="../contact-us.html">Contact Support Desk</a></li>
         </ul>
       </div>
     </div>
@@ -829,10 +829,10 @@ def build_location_page(loc, start_name_idx):
     </a>
   </div>
 
-  <script src="/js/contacts-config.js" defer></script>
-  <script src="/js/contact-manager.js" defer></script>
-  <script src="/js/security-shield.js" defer></script>
-  <script src="/js/age-gate.js" defer></script>
+  <script src="../js/contacts-config.js" defer></script>
+  <script src="../js/contact-manager.js" defer></script>
+  <script src="../js/security-shield.js" defer></script>
+  <script src="../js/age-gate.js" defer></script>
 {MOBILE_DRAWER_SCRIPT}
   <script>
     document.querySelectorAll('.faq-question').forEach(function(el) {{

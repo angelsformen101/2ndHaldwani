@@ -239,6 +239,8 @@
 
   // Auto fallback for broken image paths (handles subdirectories, Live Server ports, etc.)
   function setupImageFallbacks() {
+    var inLoc = /\/locations(\/|$)/.test(window.location.pathname);
+    var prefix = inLoc ? '../public/' : 'public/';
     document.querySelectorAll('img').forEach(function (img) {
       img.addEventListener('error', function () {
         if (!this.dataset.retried) {
@@ -246,18 +248,18 @@
           var originalSrc = this.getAttribute('src') || '';
           var filename = originalSrc.split('/').pop().split('?')[0];
           if (filename.includes('logo')) {
-            this.src = '/city-logo.png';
+            this.src = prefix + 'city-logo.png';
           } else if (filename) {
-            this.src = '/' + filename;
+            this.src = prefix + filename;
           }
         } else if (this.dataset.retried === '1') {
           this.dataset.retried = '2';
           var originalSrc = this.getAttribute('src') || '';
           var filename = originalSrc.split('/').pop().split('?')[0];
           if (filename.includes('logo')) {
-            this.src = 'city-logo.png';
-          } else if (filename) {
-            this.src = 'public/' + filename;
+            this.src = prefix + 'logo.png';
+          } else {
+            this.src = prefix + 'city-logo.png';
           }
         }
       });
