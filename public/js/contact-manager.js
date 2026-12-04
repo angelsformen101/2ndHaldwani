@@ -105,22 +105,22 @@
   }
 
   const PAGE_WA_MESSAGES = {
-    'nainital': "Hello CityHaldwani, I want to book a verified companion in Nainital. Please share available profiles.",
-    'bhimtal': "Hello CityHaldwani, I want to book a verified companion in Bhimtal. Please share available profiles.",
-    'almora': "Hello CityHaldwani, I want to book a verified companion in Almora. Please share available profiles.",
-    'ramnagar': "Hello CityHaldwani, I want to book a verified companion in Ramnagar. Please share available profiles.",
-    'haldwani': "Hello CityHaldwani, I want to book a verified companion in Haldwani. Please share available profiles.",
-    'kaladhungi': "Hello CityHaldwani, I want to book a verified companion in Kaladhungi. Please share available profiles.",
-    'rudrapur': "Hello CityHaldwani, I want to book a verified companion in Rudrapur. Please share available profiles.",
-    'kathgodam': "Hello CityHaldwani, I want to book a verified companion in Kathgodam. Please share available profiles.",
-    'kashipur': "Hello CityHaldwani, I want to book a verified companion in Kashipur. Please share available profiles.",
-    'bajpur': "Hello CityHaldwani, I want to book a verified companion in Bajpur. Please share available profiles.",
-    'khatima': "Hello CityHaldwani, I want to book a verified companion in Khatima. Please share available profiles.",
-    'sitarganj': "Hello CityHaldwani, I want to book a verified companion in Sitarganj. Please share available profiles.",
-    'kichha': "Hello CityHaldwani, I want to book a verified companion in Kichha. Please share available profiles.",
-    'jim-corbett': "Hello CityHaldwani, I want to book a verified companion in Jim Corbett. Please share available profiles.",
-    'bhowali': "Hello CityHaldwani, I want to book a verified companion in Bhowali. Please share available profiles.",
-    'index': "Hello CityHaldwani, I want to book a verified companion in Uttarakhand. Please share available profiles.",
+    'nainital': "Hello CityHaldwani, I am contacting for Nainital call girl or escort girl service. Please share available profiles and booking details.",
+    'bhimtal': "Hello CityHaldwani, I am contacting for Bhimtal call girl or escort girl service. Please share available profiles and booking details.",
+    'almora': "Hello CityHaldwani, I am contacting for Almora call girl or escort girl service. Please share available profiles and booking details.",
+    'ramnagar': "Hello CityHaldwani, I am contacting for Ramnagar call girl or escort girl service. Please share available profiles and booking details.",
+    'haldwani': "Hello CityHaldwani, I am contacting for Haldwani call girl or escort girl service. Please share available profiles and booking details.",
+    'kaladhungi': "Hello CityHaldwani, I am contacting for Kaladhungi call girl or escort girl service. Please share available profiles and booking details.",
+    'rudrapur': "Hello CityHaldwani, I am contacting for Rudrapur call girl or escort girl service. Please share available profiles and booking details.",
+    'kathgodam': "Hello CityHaldwani, I am contacting for Kathgodam call girl or escort girl service. Please share available profiles and booking details.",
+    'kashipur': "Hello CityHaldwani, I am contacting for Kashipur call girl or escort girl service. Please share available profiles and booking details.",
+    'bajpur': "Hello CityHaldwani, I am contacting for Bajpur call girl or escort girl service. Please share available profiles and booking details.",
+    'khatima': "Hello CityHaldwani, I am contacting for Khatima call girl or escort girl service. Please share available profiles and booking details.",
+    'sitarganj': "Hello CityHaldwani, I am contacting for Sitarganj call girl or escort girl service. Please share available profiles and booking details.",
+    'kichha': "Hello CityHaldwani, I am contacting for Kichha call girl or escort girl service. Please share available profiles and booking details.",
+    'jim-corbett': "Hello CityHaldwani, I am contacting for Jim Corbett call girl or escort girl service. Please share available profiles and booking details.",
+    'bhowali': "Hello CityHaldwani, I am contacting for Bhowali call girl or escort girl service. Please share available profiles and booking details.",
+    'index': "Hello CityHaldwani, I am contacting for Haldwani & Uttarakhand call girl or escort girl service. Please share available profiles and booking details.",
     'about-us': "Hello CityHaldwani, I have an inquiry regarding CityHaldwani.com verified directory.",
     'contact-us': "Hello CityHaldwani, I want to contact customer support regarding CityHaldwani.com.",
     'safety-guide': "Hello CityHaldwani, I have a question regarding safety guidelines and zero advance policy.",
@@ -130,7 +130,7 @@
   };
 
   function getAutoWhatsAppMessage(pageKey) {
-    if (!pageKey) return "Hello CityHaldwani, I want to book a verified companion. Please share available profiles.";
+    if (!pageKey) return "Hello CityHaldwani, I am contacting for call girl or escort girl service. Please share available profiles and details.";
     const cleanKey = pageKey.replace(/^locations\//i, '').replace(/\.html$/i, '').toLowerCase();
     if (PAGE_WA_MESSAGES[cleanKey]) {
       return PAGE_WA_MESSAGES[cleanKey];
@@ -138,7 +138,7 @@
     for (const [key, msg] of Object.entries(PAGE_WA_MESSAGES)) {
       if (cleanKey.includes(key)) return msg;
     }
-    return "Hello CityHaldwani, I want to book a verified companion. Please share available profiles.";
+    return "Hello CityHaldwani, I am contacting for call girl or escort girl service. Please share available profiles and details.";
   }
 
   function applyContacts() {
@@ -162,7 +162,7 @@
     document.querySelectorAll('a[href*="whatsapp.com"], a[href*="wa.me"], .btn-whatsapp, .action-wa, [data-contact="whatsapp"]').forEach(function (el) {
       const profileName = el.getAttribute('data-profile-name');
       const msg = profileName
-        ? `Hello CityHaldwani, I want to book ${profileName}. Please share booking details.`
+        ? `Hello CityHaldwani, I am interested in booking ${profileName}. Please share availability and booking details.`
         : defaultPageMsg;
       const waUrl = 'https://api.whatsapp.com/send?phone=' + cleanWa + '&text=' + encodeURIComponent(msg);
 

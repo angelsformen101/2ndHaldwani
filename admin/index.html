@@ -329,16 +329,26 @@
         <div class="admin-card">
           <h2>Page-Specific Contact Numbers</h2>
           <p class="subtitle">Assign dedicated call or WhatsApp numbers to individual location or policy pages. Leave blank to inherit master default.</p>
-          <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
-            <button class="btn-action" id="btn-save-all-pages">Save All Page Numbers</button>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <div style="font-size: 13px; color: #475569; font-weight: 600;">
+              <span id="selected-contact-pages-count">0</span> page(s) selected
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+              <input type="text" id="selected-pages-call" class="tbl-input" placeholder="Call Number (e.g. +919876543210)" style="width: 210px;">
+              <input type="text" id="selected-pages-wa" class="tbl-input" placeholder="WhatsApp Number (e.g. 919876543210)" style="width: 215px;">
+              <button type="button" class="btn-action" id="btn-apply-selected-pages">Apply to Selected</button>
+              <button type="button" class="btn-danger" id="btn-reset-selected-pages">Reset Selected</button>
+              <button class="btn-action" id="btn-save-all-pages">Save All Page Numbers</button>
+            </div>
           </div>
           <div class="table-responsive">
             <table id="pages-table">
               <thead>
                 <tr>
-                  <th style="width: 28%;">Page Name / Path</th>
-                  <th style="width: 32%;">Dedicated Call Number</th>
-                  <th style="width: 32%;">Dedicated WhatsApp Number</th>
+                  <th style="width: 4%; text-align: center;"><input type="checkbox" id="select-all-contact-pages" title="Select all pages"></th>
+                  <th style="width: 26%;">Page Name / Path</th>
+                  <th style="width: 31%;">Dedicated Call Number</th>
+                  <th style="width: 31%;">Dedicated WhatsApp Number</th>
                   <th style="width: 8%; text-align: center;">Status</th>
                 </tr>
               </thead>
@@ -545,6 +555,15 @@
           });
       }
 
+      let selectedContactPages = new Set();
+
+      function updateSelectedContactPagesUI() {
+        const cntEl = document.getElementById('selected-contact-pages-count');
+        if (cntEl) cntEl.textContent = selectedContactPages.size;
+        const allCb = document.getElementById('select-all-contact-pages');
+        if (allCb) allCb.checked = ALL_PAGES.length > 0 && selectedContactPages.size === ALL_PAGES.length;
+      }
+
       function renderConfig(config) {
         const master = config.master || { call: '+919876543210', whatsapp: '919876543210' };
         document.getElementById('master-call').value = master.call;
@@ -559,8 +578,10 @@
           const pageData = (config.pages && config.pages[page]) || { call: '', whatsapp: '' };
           const tr = document.createElement('tr');
           const hasCustom = (pageData.call && pageData.call.trim()) || (pageData.whatsapp && pageData.whatsapp.trim());
+          const checked = selectedContactPages.has(page) ? 'checked' : '';
           
           tr.innerHTML = `
+            <td style="text-align: center;"><input type="checkbox" class="select-contact-page-cb" data-page="${page}" ${checked}></td>
             <td><strong>${page}</strong></td>
             <td><input type="text" class="tbl-input page-call-input" data-page="${page}" value="${pageData.call || ''}" placeholder="Inherit (${master.call})"></td>
             <td><input type="text" class="tbl-input page-wa-input" data-page="${page}" value="${pageData.whatsapp || ''}" placeholder="Inherit (${master.whatsapp})"></td>
@@ -575,7 +596,96 @@
           opt.textContent = page;
           purgeSelect.appendChild(opt);
         });
+
+        tbody.querySelectorAll('.select-contact-page-cb').forEach(cb => {
+          cb.addEventListener('change', function() {
+            const p = cb.getAttribute('data-page');
+            if (cb.checked) selectedContactPages.add(p);
+            else selectedContactPages.delete(p);
+            updateSelectedContactPagesUI();
+          });
+        });
+        updateSelectedContactPagesUI();
       }
+
+      document.getElementById('select-all-contact-pages').addEventListener('change', function(e) {
+        if (e.target.checked) ALL_PAGES.forEach(p => selectedContactPages.add(p));
+        else selectedContactPages.clear();
+        document.querySelectorAll('.select-contact-page-cb').forEach(cb => { cb.checked = e.target.checked; });
+        updateSelectedContactPagesUI();
+      });
+
+      document.getElementById('btn-apply-selected-pages').addEventListener('click', function() {
+        if (selectedContactPages.size === 0) {
+          alert('Please select at least one page.');
+          return;
+        }
+        const sCall = document.getElementById('selected-pages-call').value.trim();
+        const sWA = document.getElementById('selected-pages-wa').value.trim();
+        if (!sCall && !sWA) {
+          alert('Please enter a Call Number or WhatsApp Number to apply.');
+          return;
+        }
+        const pagesPayload = {};
+        document.querySelectorAll('.page-call-input').forEach(input => {
+          const page = input.getAttribute('data-page');
+          const waInput = document.querySelector(`.page-wa-input[data-page="${page}"]`);
+          let cVal = input.value.trim();
+          let wVal = waInput ? waInput.value.trim() : '';
+          if (selectedContactPages.has(page)) {
+            if (sCall) cVal = sCall;
+            if (sWA) wVal = sWA;
+          }
+          pagesPayload[page] = { call: cVal, whatsapp: wVal };
+        });
+        const appliedCount = selectedContactPages.size;
+        selectedContactPages.clear();
+        fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pages: pagesPayload })
+        })
+        .then(res => res.json())
+        .then(() => {
+          alert(`Updated numbers for ${appliedCount} selected page(s)!`);
+          loadConfiguration();
+        })
+        .catch(err => {
+          alert('Failed to update selected pages: ' + err.message);
+        });
+      });
+
+      document.getElementById('btn-reset-selected-pages').addEventListener('click', function() {
+        if (selectedContactPages.size === 0) {
+          alert('Please select at least one page to reset.');
+          return;
+        }
+        const pagesPayload = {};
+        document.querySelectorAll('.page-call-input').forEach(input => {
+          const page = input.getAttribute('data-page');
+          const waInput = document.querySelector(`.page-wa-input[data-page="${page}"]`);
+          if (selectedContactPages.has(page)) {
+            pagesPayload[page] = { call: '', whatsapp: '' };
+          } else {
+            pagesPayload[page] = { call: input.value.trim(), whatsapp: waInput ? waInput.value.trim() : '' };
+          }
+        });
+        const resetCount = selectedContactPages.size;
+        selectedContactPages.clear();
+        fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pages: pagesPayload })
+        })
+        .then(res => res.json())
+        .then(() => {
+          alert(`Reset ${resetCount} selected page(s) to master defaults!`);
+          loadConfiguration();
+        })
+        .catch(err => {
+          alert('Failed to reset selected pages: ' + err.message);
+        });
+      });
 
       // Save Master Numbers
       document.getElementById('btn-save-master').addEventListener('click', function() {
