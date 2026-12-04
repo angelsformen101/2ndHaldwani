@@ -1,10 +1,10 @@
-const http = require('http');
+﻿const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const url = require('url');
 
 const PORT = process.env.PORT || 3002;
-const BASE_DIR = __dirname;
+const BASE_DIR = path.resolve(__dirname, '..');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -75,13 +75,13 @@ const server = http.createServer((req, res) => {
       };
 
       if (pathname === '/api/config') {
-        return require('./api/config.js')(req, res);
+        return require('../api/config.js')(req, res);
       }
       if (pathname === '/api/track') {
-        return require('./api/track.js')(req, res);
+        return require('../api/track.js')(req, res);
       }
       if (pathname === '/api/clicks') {
-        return require('./api/clicks.js')(req, res);
+        return require('../api/clicks.js')(req, res);
       }
 
       return send404(res);
@@ -134,3 +134,4 @@ server.listen(PORT, () => {
   console.log(`CityHaldwani.com local server running at http://localhost:${PORT}`);
   console.log(`- Admin Panel: http://localhost:${PORT}/admin!`);
 });
+
