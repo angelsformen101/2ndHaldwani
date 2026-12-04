@@ -1,7 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "echo static",
-  "outputDirectory": ".",
   "cleanUrls": false,
   "trailingSlash": false,
   "rewrites": [
@@ -104,6 +102,10 @@
     {
       "source": "/safety-guide",
       "destination": "/safety-guide.html"
+    },
+    {
+      "source": "/public/(.*)",
+      "destination": "/$1"
     }
   ],
   "redirects": [
