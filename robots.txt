@@ -10,4 +10,4 @@ Disallow: /data_clicks.json
 Disallow: /_vercel/
 Disallow: /.git/
 
-Sitemap: https://cityhaldwani.com/sitemap.xml
+Sitemap: https://www.cityhaldwani.com/sitemap.xml
