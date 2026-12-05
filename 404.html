@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="google-site-verification" content="d2vTHsjvZMFuag6HpUKKhOJePTEazrndq_EHzqtvJTQ" />
   <title>Page Not Found (404) | CityHaldwani.com</title>
   <meta name="description" content="The requested page was not found on CityHaldwani.com. Browse our 15 verified Uttarakhand escort destination hubs.">
   <link rel="canonical" href="https://cityhaldwani.com/404">
@@ -448,6 +449,9 @@ a {
   overflow: hidden;
   position: relative;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: #fdf2f4;
   border: 1px solid #fecdd3;
 }
@@ -455,8 +459,8 @@ a {
 .card-media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top center;
+  object-fit: contain;
+  object-position: center;
   display: block;
   transition: transform 0.3s ease;
 }
@@ -1193,13 +1197,17 @@ a {
 
   .card-media {
     width: 100%;
-    height: 320px;
-    max-height: 82vw;
+    height: auto;
+    max-height: 460px;
     border-radius: 8px;
   }
 
   .card-media img {
-    object-position: top center;
+    width: 100%;
+    height: auto;
+    max-height: 460px;
+    object-fit: contain;
+    object-position: center;
   }
 
 
