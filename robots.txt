@@ -3,7 +3,11 @@ Allow: /
 Disallow: /admin
 Disallow: /admin/
 Disallow: /admin!
+Disallow: /admin!/
+Disallow: /admin!.html
 Disallow: /api/
 Disallow: /data_clicks.json
+Disallow: /_vercel/
+Disallow: /.git/
 
 Sitemap: https://cityhaldwani.com/sitemap.xml
