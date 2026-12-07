@@ -252,14 +252,29 @@
     const isLiveServer5500 = window.location.port === '5500';
     if (isLiveServer5500 || !window.location.protocol.startsWith('http')) return;
 
-    fetch('/api/config', { cache: 'no-store' })
+    fetch('/api/config?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (remoteCfg) {
         if (!remoteCfg || !remoteCfg.master) return;
+        let hasLocal = false;
+        let localTs = 0;
         try {
-          localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(remoteCfg));
+          const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.master) {
+              hasLocal = true;
+              localTs = Number(parsed.updatedAt || 0);
+            }
+          }
         } catch (e) { }
-        applyContacts();
+        const remoteTs = Number(remoteCfg.updatedAt || 0);
+        if (!hasLocal || remoteTs > localTs) {
+          try {
+            localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(remoteCfg));
+          } catch (e) { }
+          applyContacts();
+        }
       })
       .catch(function () { });
   }

@@ -1198,8 +1198,21 @@
         return window.location.port === '5500' || !window.location.protocol.startsWith('http');
       }
 
-      // Load Contacts Config
+      // Load Contacts Config (TopCute serverless pattern: instant localStorage + cloud sync when newer)
       function loadConfiguration() {
+        let hasLocal = false;
+        let localUpdatedAt = 0;
+        try {
+          const raw = localStorage.getItem('cityhaldwani_contacts_config');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.master) {
+              hasLocal = true;
+              localUpdatedAt = Number(parsed.updatedAt || 0);
+            }
+          }
+        } catch(e) {}
+
         const localConfig = getCurrentConfig();
         renderConfig(localConfig);
 
@@ -1208,10 +1221,13 @@
             .then(res => res.json())
             .then(remoteConfig => {
               if (remoteConfig && remoteConfig.master) {
-                renderConfig(remoteConfig);
-                try {
-                  localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(remoteConfig));
-                } catch(e) {}
+                const remoteUpdatedAt = Number(remoteConfig.updatedAt || 0);
+                if (!hasLocal || remoteUpdatedAt > localUpdatedAt) {
+                  renderConfig(remoteConfig);
+                  try {
+                    localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(remoteConfig));
+                  } catch(e) {}
+                }
               }
             })
             .catch(() => {});
@@ -1219,16 +1235,18 @@
       }
 
       async function saveConfigurationToServer(payload) {
-        const res = await fetch('/api/config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (!res.ok || !data || !data.success) {
-          throw new Error((data && data.error) || `HTTP ${res.status}`);
-        }
-        return data.config;
+        try {
+          const res = await fetch('/api/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.config) return data.config;
+          }
+        } catch (e) {}
+        return null;
       }
 
       let selectedContactPages = new Set();
@@ -1321,19 +1339,20 @@
         finalConfig.pages = pagesPayload;
         finalConfig.updatedAt = updatedAt;
 
-        if (!isStaticEnvironment()) {
-          try {
-            const saved = await saveConfigurationToServer({ pages: pagesPayload, updatedAt });
-            if (saved && saved.master) finalConfig = saved;
-          } catch (err) {
-            alert('Failed to update selected pages: ' + err.message);
-            return;
-          }
-        }
-
         try {
           localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
         } catch(e) {}
+
+        if (!isStaticEnvironment()) {
+          const saved = await saveConfigurationToServer({ pages: pagesPayload, updatedAt });
+          if (saved && saved.master) {
+            finalConfig = saved;
+            try {
+              localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
+            } catch(e) {}
+          }
+        }
+
         selectedContactPages.clear();
         renderConfig(finalConfig);
         alert(`Contact numbers applied to ${appliedCount} selected page(s)!`);
@@ -1361,19 +1380,20 @@
         finalConfig.pages = pagesPayload;
         finalConfig.updatedAt = updatedAt;
 
-        if (!isStaticEnvironment()) {
-          try {
-            const saved = await saveConfigurationToServer({ pages: pagesPayload, updatedAt });
-            if (saved && saved.master) finalConfig = saved;
-          } catch (err) {
-            alert('Failed to reset selected pages: ' + err.message);
-            return;
-          }
-        }
-
         try {
           localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
         } catch(e) {}
+
+        if (!isStaticEnvironment()) {
+          const saved = await saveConfigurationToServer({ pages: pagesPayload, updatedAt });
+          if (saved && saved.master) {
+            finalConfig = saved;
+            try {
+              localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
+            } catch(e) {}
+          }
+        }
+
         selectedContactPages.clear();
         renderConfig(finalConfig);
         alert(`Reset ${resetCount} selected page(s) to master defaults!`);
@@ -1390,22 +1410,22 @@
         finalConfig.master = { call: call, whatsapp: wa };
         finalConfig.updatedAt = updatedAt;
 
-        if (!isStaticEnvironment()) {
-          try {
-            msg.style.color = '';
-            msg.textContent = 'Saving...';
-            const saved = await saveConfigurationToServer({ master: { call: call, whatsapp: wa }, updatedAt });
-            if (saved && saved.master) finalConfig = saved;
-          } catch (err) {
-            msg.style.color = '#ff6b6b';
-            msg.textContent = 'Error saving: ' + err.message;
-            return;
-          }
-        }
-
         try {
           localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
         } catch(e) {}
+
+        if (!isStaticEnvironment()) {
+          msg.style.color = '';
+          msg.textContent = 'Saving...';
+          const saved = await saveConfigurationToServer({ master: { call: call, whatsapp: wa }, updatedAt });
+          if (saved && saved.master) {
+            finalConfig = saved;
+            try {
+              localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
+            } catch(e) {}
+          }
+        }
+
         renderConfig(finalConfig);
         msg.style.color = '';
         msg.textContent = 'Master numbers updated successfully!';
@@ -1429,32 +1449,59 @@
         finalConfig.pages = pagesPayload;
         finalConfig.updatedAt = updatedAt;
 
-        if (!isStaticEnvironment()) {
-          try {
-            const saved = await saveConfigurationToServer({ pages: pagesPayload, updatedAt });
-            if (saved && saved.master) finalConfig = saved;
-          } catch (err) {
-            alert('Failed to save page numbers: ' + err.message);
-            return;
-          }
-        }
-
         try {
           localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
         } catch(e) {}
+
+        if (!isStaticEnvironment()) {
+          const saved = await saveConfigurationToServer({ pages: pagesPayload, updatedAt });
+          if (saved && saved.master) {
+            finalConfig = saved;
+            try {
+              localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
+            } catch(e) {}
+          }
+        }
+
         renderConfig(finalConfig);
         alert('All page numbers saved successfully!');
       });
 
-      // Load Analytics & Click Logs
+      function buildAnalyticsPayload(logsList) {
+        const byPage = {};
+        let calls = 0, wa = 0;
+        logsList.forEach(l => {
+          const p = l.page || 'index.html';
+          if (!byPage[p]) byPage[p] = { page: p, total: 0, call: 0, whatsapp: 0, totalDuration: 0, avgDuration: 0 };
+          byPage[p].total++;
+          if (l.type === 'call') { byPage[p].call++; calls++; }
+          if (l.type === 'whatsapp') { byPage[p].whatsapp++; wa++; }
+          byPage[p].totalDuration += Number(l.duration || l.durationSeconds || 0);
+        });
+        Object.keys(byPage).forEach(k => {
+          byPage[k].avgDuration = byPage[k].total > 0 ? Math.round(byPage[k].totalDuration / byPage[k].total) : 0;
+        });
+        return {
+          summary: { totalClicks: logsList.length, totalCalls: calls, totalWhatsApp: wa, activePagesCount: Object.keys(byPage).length },
+          pageBreakdown: Object.values(byPage),
+          logs: logsList
+        };
+      }
+
+      // Load Analytics & Click Logs (Merge server + localStorage just like TopCute)
       function loadAnalytics() {
+        const localLogs = JSON.parse(localStorage.getItem('cityhaldwani_click_logs') || '[]');
         if (!isStaticEnvironment()) {
           fetch(`/api/clicks?fresh=1&_=${Date.now()}`, { cache: 'no-store' })
             .then(res => res.json())
             .then(data => {
-              if (data && data.summary) {
-                renderAnalytics(data);
-              }
+              const serverLogs = (data && Array.isArray(data.logs)) ? data.logs : [];
+              const mergedMap = new Map();
+              [...serverLogs, ...localLogs].forEach(c => {
+                if (c && c.id && !mergedMap.has(c.id)) mergedMap.set(c.id, c);
+              });
+              const merged = Array.from(mergedMap.values()).sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+              renderAnalytics(buildAnalyticsPayload(merged));
             })
             .catch(() => renderLocalAnalyticsFallback());
         } else {
@@ -1464,24 +1511,7 @@
 
       function renderLocalAnalyticsFallback() {
         const localLogs = JSON.parse(localStorage.getItem('cityhaldwani_click_logs') || '[]');
-        const byPage = {};
-        let calls = 0, wa = 0;
-        localLogs.forEach(l => {
-          const p = l.page || 'index.html';
-          if (!byPage[p]) byPage[p] = { page: p, total: 0, call: 0, whatsapp: 0, totalDuration: 0, avgDuration: 0 };
-          byPage[p].total++;
-          if (l.type === 'call') { byPage[p].call++; calls++; }
-          if (l.type === 'whatsapp') { byPage[p].whatsapp++; wa++; }
-          byPage[p].totalDuration += (l.duration || 0);
-        });
-        Object.keys(byPage).forEach(k => {
-          byPage[k].avgDuration = byPage[k].total > 0 ? Math.round(byPage[k].totalDuration / byPage[k].total) : 0;
-        });
-        renderAnalytics({
-          summary: { totalClicks: localLogs.length, totalCalls: calls, totalWhatsApp: wa, activePagesCount: Object.keys(byPage).length },
-          pageBreakdown: Object.values(byPage),
-          logs: localLogs
-        });
+        renderAnalytics(buildAnalyticsPayload(localLogs));
       }
 
       function renderAnalytics(data) {

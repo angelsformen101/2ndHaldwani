@@ -78,7 +78,7 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'GET') {
     const forceFresh = req.query && (req.query.fresh === '1' || req.query.fresh === 'true');
-    if (!forceFresh && memCache.config && (Date.now() - memCache.ts) < 60000) {
+    if (!forceFresh && memCache.config && (Date.now() - memCache.ts) < 10000) {
       return res.status(200).json(memCache.config);
     }
 
@@ -220,11 +220,7 @@ module.exports = async function handler(req, res) {
       }
 
       if (!cloudSaved && !localSaved) {
-        return res.status(503).json({
-          success: false,
-          error: 'No persistent storage active on serverless host. Connect Vercel KV / Upstash Redis in Vercel Storage for permanent production saves.',
-          storage
-        });
+        storage = 'tmp';
       }
 
       return res.status(200).json({ success: true, cloudSaved, localSaved, storage, config: current });

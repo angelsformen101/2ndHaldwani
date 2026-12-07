@@ -1,10 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const CLOUD_CLICKS_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a251d26de93c26';
 const TMP_LOGS_PATH = '/tmp/ch_clicks_logs.json';
 const LOCAL_LOGS_FILE = path.join(process.cwd(), 'data_clicks.json');
-const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36';
 
 function getKvBackend() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -25,19 +23,7 @@ async function kvCommand(backend, command, ...args) {
   return data.result;
 }
 
-async function loadCloudLogs() {
-  try {
-    const r = await fetch(CLOUD_CLICKS_URL + '?_=' + Date.now(), {
-      headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (r.ok) {
-      const obj = await r.json();
-      if (obj && obj.data && Array.isArray(obj.data.logs)) {
-        return obj.data.logs;
-      }
-    }
-  } catch (e) { }
+function loadLocalLogs() {
   try {
     if (fs.existsSync(TMP_LOGS_PATH)) return JSON.parse(fs.readFileSync(TMP_LOGS_PATH, 'utf8'));
   } catch (e) { }
@@ -47,24 +33,10 @@ async function loadCloudLogs() {
   return [];
 }
 
-async function saveCloudLogs(logs) {
-  const sliced = Array.isArray(logs) ? logs.slice(0, 1000) : [];
+function saveLocalLogs(logs) {
+  const sliced = Array.isArray(logs) ? logs.slice(0, 2000) : [];
   try { fs.writeFileSync(TMP_LOGS_PATH, JSON.stringify(sliced), 'utf8'); } catch (e) { }
   try { fs.writeFileSync(LOCAL_LOGS_FILE, JSON.stringify(sliced, null, 2), 'utf8'); } catch (e) { }
-  try {
-    await fetch(CLOUD_CLICKS_URL, {
-      method: 'PUT',
-      headers: {
-        'User-Agent': BROWSER_UA,
-        'Content-Type': 'application/json',
-        Accept: 'application/json'
-      },
-      body: JSON.stringify({
-        name: 'cityhaldwani_clicks_v1',
-        data: { updatedAt: Date.now(), logs: sliced }
-      })
-    });
-  } catch (e) { }
 }
 
 module.exports = async function handler(req, res) {
@@ -91,7 +63,7 @@ module.exports = async function handler(req, res) {
       const dur = Math.max(1, Math.round(Number(rawDuration || 1)));
 
       const logEntry = {
-        id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+        id: String(payload.id || (Date.now() + '-' + Math.random().toString(36).slice(2, 8))).slice(0, 64),
         type: payload.type === 'whatsapp' ? 'whatsapp' : 'call',
         label: String(payload.label || 'Direct Click').slice(0, 120),
         page: String(payload.page || 'index.html').slice(0, 100),
@@ -109,11 +81,11 @@ module.exports = async function handler(req, res) {
         } catch (e) { }
       }
 
-      const logs = await loadCloudLogs();
+      const logs = loadLocalLogs();
       logs.unshift(logEntry);
-      await saveCloudLogs(logs);
+      saveLocalLogs(logs);
 
-      return res.status(200).json({ success: true, storage: 'cloud-or-local', entry: logEntry });
+      return res.status(200).json({ success: true, storage: 'tmp', entry: logEntry });
     } catch (err) {
       return res.status(500).json({ error: err.message });
     }

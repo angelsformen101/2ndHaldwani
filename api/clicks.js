@@ -1,10 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const CLOUD_CLICKS_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a251d26de93c26';
 const TMP_LOGS_PATH = '/tmp/ch_clicks_logs.json';
 const LOCAL_LOGS_FILE = path.join(process.cwd(), 'data_clicks.json');
-const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36';
 
 function getKvBackend() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -33,19 +31,6 @@ async function getLogs(kv) {
     } catch (e) { }
   }
   try {
-    const r = await fetch(CLOUD_CLICKS_URL + '?_=' + Date.now(), {
-      headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
-      cache: 'no-store'
-    });
-    if (r.ok) {
-      const obj = await r.json();
-      if (obj && obj.data && Array.isArray(obj.data.logs)) {
-        try { fs.writeFileSync(TMP_LOGS_PATH, JSON.stringify(obj.data.logs), 'utf8'); } catch (e) { }
-        return obj.data.logs;
-      }
-    }
-  } catch (e) { }
-  try {
     if (fs.existsSync(TMP_LOGS_PATH)) return JSON.parse(fs.readFileSync(TMP_LOGS_PATH, 'utf8'));
   } catch (e) { }
   try {
@@ -55,34 +40,18 @@ async function getLogs(kv) {
 }
 
 async function saveLogs(kv, logs) {
-  const sliced = Array.isArray(logs) ? logs.slice(0, 1000) : [];
-  let kvSaved = false;
+  const sliced = Array.isArray(logs) ? logs.slice(0, 2000) : [];
   if (kv) {
     try {
       await kvCommand(kv, 'DEL', 'ch:clicks');
       for (let i = sliced.length - 1; i >= 0; i--) {
         await kvCommand(kv, 'LPUSH', 'ch:clicks', JSON.stringify(sliced[i]));
       }
-      kvSaved = true;
+      return;
     } catch (e) { }
   }
   try { fs.writeFileSync(TMP_LOGS_PATH, JSON.stringify(sliced), 'utf8'); } catch (e) { }
   try { fs.writeFileSync(LOCAL_LOGS_FILE, JSON.stringify(sliced, null, 2), 'utf8'); } catch (e) { }
-  if (kvSaved) return;
-  try {
-    await fetch(CLOUD_CLICKS_URL, {
-      method: 'PUT',
-      headers: {
-        'User-Agent': BROWSER_UA,
-        'Content-Type': 'application/json',
-        Accept: 'application/json'
-      },
-      body: JSON.stringify({
-        name: 'cityhaldwani_clicks_v1',
-        data: { updatedAt: Date.now(), logs: sliced }
-      })
-    });
-  } catch (e) { }
 }
 
 module.exports = async function handler(req, res) {
