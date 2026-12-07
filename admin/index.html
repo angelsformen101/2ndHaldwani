@@ -545,15 +545,35 @@
 
       // Load Contacts Config
       function loadConfiguration() {
-        fetch('/api/config')
+        fetch(`/api/config?fresh=1&_=${Date.now()}`, { cache: 'no-store' })
           .then(res => res.json())
           .then(config => {
+            try {
+              localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(config));
+            } catch(e) {}
             renderConfig(config);
           })
           .catch(() => {
-            const fallback = window.SITE_CONTACTS_CONFIG || { master: { call: '+919876543210', whatsapp: '919876543210' }, pages: {} };
+            let fallback = window.SITE_CONTACTS_CONFIG || { master: { call: '+919876543210', whatsapp: '919876543210' }, pages: {} };
+            try {
+              const stored = localStorage.getItem('cityhaldwani_contacts_config');
+              if (stored) fallback = JSON.parse(stored);
+            } catch(e) {}
             renderConfig(fallback);
           });
+      }
+
+      async function saveConfigurationToServer(payload) {
+        const res = await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data || !data.success) {
+          throw new Error((data && data.error) || `HTTP ${res.status}`);
+        }
+        return data.config;
       }
 
       let selectedContactPages = new Set();
@@ -641,19 +661,17 @@
         });
         const appliedCount = selectedContactPages.size;
         selectedContactPages.clear();
-        fetch('/api/config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pages: pagesPayload })
-        })
-        .then(res => res.json())
-        .then(() => {
-          alert(`Updated numbers for ${appliedCount} selected page(s)!`);
-          loadConfiguration();
-        })
-        .catch(err => {
-          alert('Failed to update selected pages: ' + err.message);
-        });
+        saveConfigurationToServer({ pages: pagesPayload, updatedAt: Date.now() })
+          .then(saved => {
+            try {
+              localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(saved));
+            } catch(e) {}
+            renderConfig(saved);
+            alert(`Updated numbers for ${appliedCount} selected page(s)!`);
+          })
+          .catch(err => {
+            alert('Failed to update selected pages: ' + err.message);
+          });
       });
 
       document.getElementById('btn-reset-selected-pages').addEventListener('click', function() {
@@ -673,19 +691,17 @@
         });
         const resetCount = selectedContactPages.size;
         selectedContactPages.clear();
-        fetch('/api/config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pages: pagesPayload })
-        })
-        .then(res => res.json())
-        .then(() => {
-          alert(`Reset ${resetCount} selected page(s) to master defaults!`);
-          loadConfiguration();
-        })
-        .catch(err => {
-          alert('Failed to reset selected pages: ' + err.message);
-        });
+        saveConfigurationToServer({ pages: pagesPayload, updatedAt: Date.now() })
+          .then(saved => {
+            try {
+              localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(saved));
+            } catch(e) {}
+            renderConfig(saved);
+            alert(`Reset ${resetCount} selected page(s) to master defaults!`);
+          })
+          .catch(err => {
+            alert('Failed to reset selected pages: ' + err.message);
+          });
       });
 
       // Save Master Numbers
@@ -694,20 +710,19 @@
         const wa = document.getElementById('master-wa').value.trim();
         const msg = document.getElementById('master-save-msg');
 
-        fetch('/api/config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ master: { call: call, whatsapp: wa } })
-        })
-        .then(res => res.json())
-        .then(res => {
-          msg.textContent = 'Master numbers updated successfully!';
-          setTimeout(() => { msg.textContent = ''; }, 3000);
-          loadConfiguration();
-        })
-        .catch(err => {
-          msg.textContent = 'Error updating master numbers';
-        });
+        msg.textContent = 'Saving...';
+        saveConfigurationToServer({ master: { call: call, whatsapp: wa }, updatedAt: Date.now() })
+          .then(saved => {
+            try {
+              localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(saved));
+            } catch(e) {}
+            renderConfig(saved);
+            msg.textContent = 'Master numbers updated successfully!';
+            setTimeout(() => { msg.textContent = ''; }, 3000);
+          })
+          .catch(err => {
+            msg.textContent = 'Error updating master numbers: ' + err.message;
+          });
       });
 
       // Save All Pages Numbers
@@ -722,24 +737,22 @@
           };
         });
 
-        fetch('/api/config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pages: pagesPayload })
-        })
-        .then(res => res.json())
-        .then(() => {
-          alert('All page numbers saved successfully!');
-          loadConfiguration();
-        })
-        .catch(err => {
-          alert('Failed to save page numbers: ' + err.message);
-        });
+        saveConfigurationToServer({ pages: pagesPayload, updatedAt: Date.now() })
+          .then(saved => {
+            try {
+              localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(saved));
+            } catch(e) {}
+            renderConfig(saved);
+            alert('All page numbers saved successfully!');
+          })
+          .catch(err => {
+            alert('Failed to save page numbers: ' + err.message);
+          });
       });
 
       // Load Analytics & Click Logs
       function loadAnalytics() {
-        fetch('/api/clicks')
+        fetch(`/api/clicks?fresh=1&_=${Date.now()}`, { cache: 'no-store' })
           .then(res => res.json())
           .then(data => {
             analyticsData = data;

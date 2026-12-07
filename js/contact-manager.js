@@ -1,19 +1,19 @@
 /**
  * CityHaldwani.com - Contact Manager & Analytics Tracker
- * Handles dynamic contact numbers, floating action buttons, and click tracking with page duration.
- * Robust against subfolders (e.g. /cityhaldwani_com/), file://, and production roots.
+ * Handles live dynamic contact numbers synced from /api/config, floating action buttons,
+ * and click tracking with time spent on page before clicking Call / WhatsApp.
  */
 (function () {
   const pageStartTime = Date.now();
+  const STORAGE_KEY_CONFIG = 'cityhaldwani_contacts_config';
+  const STORAGE_KEY_CLICKS = 'cityhaldwani_click_logs';
 
   function getPageKey() {
-    let path = window.location.pathname.replace(/^\/+/, '');
-    // Strip common subfolder prefixes if hosted in a nested folder (e.g. VS Code Live Server)
+    let path = window.location.pathname.replace(/^\/+/, '').replace(/\/+$/, '');
     path = path.replace(/^cityhaldwani_com\//i, '');
 
     if (!path || path === '' || path === 'index.html') return 'index.html';
 
-    // Normalize clean URLs to .html key
     if (!path.endsWith('.html') && !path.includes('.')) {
       if (path.startsWith('locations/')) {
         path = path + '.html';
@@ -27,29 +27,29 @@
   }
 
   function getActiveConfig() {
-    // 1. Check LocalStorage first (updated by Admin panel)
-    let config = null;
+    let localCfg = null;
     try {
-      const stored = localStorage.getItem('cityhaldwani_contacts_config');
-      if (stored) config = JSON.parse(stored);
+      const stored = localStorage.getItem(STORAGE_KEY_CONFIG);
+      if (stored) localCfg = JSON.parse(stored);
     } catch (e) { }
 
-    // 2. Fallback to window.SITE_CONTACTS_CONFIG (from contacts-config.js)
-    if (!config && window.SITE_CONTACTS_CONFIG) {
-      config = window.SITE_CONTACTS_CONFIG;
-    }
+    const staticCfg = window.SITE_CONTACTS_CONFIG || {
+      master: { call: '+919876543210', whatsapp: '919876543210' },
+      pages: {}
+    };
 
-    if (!config) {
-      config = { master: { call: '+919876543210', whatsapp: '919876543210' }, pages: {} };
+    if (localCfg && localCfg.master) {
+      return localCfg;
     }
-    return config;
+    return staticCfg;
   }
 
   function getResolvedContacts() {
     const config = getActiveConfig();
     const master = config.master || { call: '+919876543210', whatsapp: '919876543210' };
     const pageKey = getPageKey();
-    const pageOverride = (config.pages && config.pages[pageKey]) || {};
+    const pages = config.pages || {};
+    const pageOverride = pages[pageKey] || pages['/' + pageKey] || (pageKey === 'index.html' ? pages['/'] : null) || {};
 
     const callNumber = (pageOverride.call && pageOverride.call.trim() !== '') ? pageOverride.call.trim() : master.call;
     const waNumber = (pageOverride.whatsapp && pageOverride.whatsapp.trim() !== '') ? pageOverride.whatsapp.trim() : master.whatsapp;
@@ -62,41 +62,53 @@
   }
 
   function formatTelNumber(num) {
-    if (num.startsWith('+')) return '+' + num.replace(/[^0-9]/g, '');
-    return num.replace(/[^0-9]/g, '');
+    const clean = String(num).trim();
+    if (clean.startsWith('+')) return '+' + clean.replace(/[^0-9]/g, '');
+    return clean.replace(/[^0-9]/g, '');
+  }
+
+  function formatDuration(sec) {
+    if (sec < 60) return sec + 's';
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return s > 0 ? `${m}m ${s}s` : `${m}m`;
   }
 
   function trackClick(type, label) {
-    const durationSeconds = Math.round((Date.now() - pageStartTime) / 1000);
+    const durationSeconds = Math.max(1, Math.round((Date.now() - pageStartTime) / 1000));
     const resolved = getResolvedContacts();
     const payload = {
-      type: type,
-      label: label || 'button',
+      id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      type: type === 'whatsapp' ? 'whatsapp' : 'call',
+      label: label || (type === 'whatsapp' ? 'WhatsApp Button' : 'Call Button'),
       page: resolved.pageKey,
       url: window.location.href,
       duration: durationSeconds,
+      durationFormatted: formatDuration(durationSeconds),
       timestamp: new Date().toISOString()
     };
 
-    // Persist in local storage (guarantees tracking works on any static preview, Live Server, localhost, or production)
     try {
-      const logs = JSON.parse(localStorage.getItem('cityhaldwani_click_logs') || '[]');
+      const logs = JSON.parse(localStorage.getItem(STORAGE_KEY_CLICKS) || '[]');
       logs.unshift(payload);
       if (logs.length > 500) logs.pop();
-      localStorage.setItem('cityhaldwani_click_logs', JSON.stringify(logs));
+      localStorage.setItem(STORAGE_KEY_CLICKS, JSON.stringify(logs));
     } catch (e) { }
 
-    // Send to backend API only in production environment (avoid 404 in static Live Server preview)
-    const isStaticDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.port === '5500';
-    if (!isStaticDev && window.location.protocol.startsWith('http')) {
+    const isLiveServer5500 = window.location.port === '5500';
+    if (!isLiveServer5500 && window.location.protocol.startsWith('http')) {
       try {
+        const bodyJson = JSON.stringify(payload);
+        let beaconOk = false;
         if (navigator.sendBeacon) {
-          navigator.sendBeacon('/api/track', JSON.stringify(payload));
-        } else {
+          const blob = new Blob([bodyJson], { type: 'application/json' });
+          beaconOk = navigator.sendBeacon('/api/track', blob);
+        }
+        if (!beaconOk) {
           fetch('/api/track', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
+            body: bodyJson,
             keepalive: true
           }).catch(function () { });
         }
@@ -132,9 +144,7 @@
   function getAutoWhatsAppMessage(pageKey) {
     if (!pageKey) return "Hello CityHaldwani, I am contacting for call girl or escort girl service. Please share available profiles and details.";
     const cleanKey = pageKey.replace(/^locations\//i, '').replace(/\.html$/i, '').toLowerCase();
-    if (PAGE_WA_MESSAGES[cleanKey]) {
-      return PAGE_WA_MESSAGES[cleanKey];
-    }
+    if (PAGE_WA_MESSAGES[cleanKey]) return PAGE_WA_MESSAGES[cleanKey];
     for (const [key, msg] of Object.entries(PAGE_WA_MESSAGES)) {
       if (cleanKey.includes(key)) return msg;
     }
@@ -147,18 +157,18 @@
     const cleanWa = formatWaNumber(resolved.whatsapp);
     const defaultPageMsg = getAutoWhatsAppMessage(resolved.pageKey);
 
-    // Update all Call buttons
     document.querySelectorAll('a[href^="tel:"], .btn-call, .action-call, [data-contact="call"]').forEach(function (el) {
       el.setAttribute('href', 'tel:' + cleanTel);
       if (!el.dataset.boundTrack) {
         el.dataset.boundTrack = '1';
         el.addEventListener('click', function () {
-          trackClick('call', el.getAttribute('data-profile-name') || 'Direct Call Button');
+          const isFloat = el.id === 'ch-float-call-btn' || el.classList.contains('ch-float-call');
+          const lbl = el.getAttribute('data-profile-name') || (isFloat ? 'Floating Call Icon' : 'Direct Call Button');
+          trackClick('call', lbl);
         });
       }
     });
 
-    // Update all WhatsApp buttons
     document.querySelectorAll('a[href*="whatsapp.com"], a[href*="wa.me"], .btn-whatsapp, .action-wa, [data-contact="whatsapp"]').forEach(function (el) {
       const profileName = el.getAttribute('data-profile-name');
       const msg = profileName
@@ -172,12 +182,13 @@
       if (!el.dataset.boundTrack) {
         el.dataset.boundTrack = '1';
         el.addEventListener('click', function () {
-          trackClick('whatsapp', profileName || 'Direct WhatsApp Button');
+          const isFloat = el.id === 'ch-float-wa-btn' || el.classList.contains('ch-float-wa');
+          const lbl = profileName || (isFloat ? 'Floating WhatsApp Icon' : 'Direct WhatsApp Button');
+          trackClick('whatsapp', lbl);
         });
       }
     });
 
-    // Ensure floating buttons are updated as well
     updateFloatingButtons(cleanTel, cleanWa, defaultPageMsg);
   }
 
@@ -237,7 +248,22 @@
     }
   }
 
-  // Auto fallback for broken image paths (handles subdirectories, Live Server ports, etc.)
+  function syncRemoteContacts() {
+    const isLiveServer5500 = window.location.port === '5500';
+    if (isLiveServer5500 || !window.location.protocol.startsWith('http')) return;
+
+    fetch('/api/config', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (remoteCfg) {
+        if (!remoteCfg || !remoteCfg.master) return;
+        try {
+          localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(remoteCfg));
+        } catch (e) { }
+        applyContacts();
+      })
+      .catch(function () { });
+  }
+
   function setupImageFallbacks() {
     var inLoc = /\/locations(\/|$)/.test(window.location.pathname);
     var prefix = inLoc ? '../public/' : 'public/';
@@ -266,20 +292,28 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () {
-      setupImageFallbacks();
-      applyContacts();
-      injectFloatingButtons();
-    });
-  } else {
+  function boot() {
     setupImageFallbacks();
     applyContacts();
     injectFloatingButtons();
+    syncRemoteContacts();
   }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  window.addEventListener('storage', function (e) {
+    if (e.key === STORAGE_KEY_CONFIG) {
+      applyContacts();
+    }
+  });
 
   window.CityHaldwaniTracker = {
     track: trackClick,
-    refresh: applyContacts
+    refresh: applyContacts,
+    sync: syncRemoteContacts
   };
 })();

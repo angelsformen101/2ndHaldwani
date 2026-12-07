@@ -1194,14 +1194,17 @@
         return config;
       }
 
+      function isStaticEnvironment() {
+        return window.location.port === '5500' || !window.location.protocol.startsWith('http');
+      }
+
       // Load Contacts Config
       function loadConfiguration() {
-        const config = getCurrentConfig();
-        renderConfig(config);
+        const localConfig = getCurrentConfig();
+        renderConfig(localConfig);
 
-        const isStaticDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.port === '5500';
-        if (!isStaticDev && window.location.protocol.startsWith('http')) {
-          fetch('/api/config')
+        if (!isStaticEnvironment()) {
+          fetch(`/api/config?fresh=1&_=${Date.now()}`, { cache: 'no-store' })
             .then(res => res.json())
             .then(remoteConfig => {
               if (remoteConfig && remoteConfig.master) {
@@ -1213,6 +1216,19 @@
             })
             .catch(() => {});
         }
+      }
+
+      async function saveConfigurationToServer(payload) {
+        const res = await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data || !data.success) {
+          throw new Error((data && data.error) || `HTTP ${res.status}`);
+        }
+        return data.config;
       }
 
       let selectedContactPages = new Set();
@@ -1275,7 +1291,7 @@
         updateSelectedContactPagesUI();
       });
 
-      document.getElementById('btn-apply-selected-pages').addEventListener('click', function() {
+      document.getElementById('btn-apply-selected-pages').addEventListener('click', async function() {
         if (selectedContactPages.size === 0) {
           alert('Please select at least one page.');
           return;
@@ -1299,28 +1315,31 @@
           pagesPayload[page] = { call: cVal, whatsapp: wVal };
         });
 
-        const config = getCurrentConfig();
-        config.pages = pagesPayload;
-        try {
-          localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(config));
-        } catch(e) {}
-
         const appliedCount = selectedContactPages.size;
-        selectedContactPages.clear();
-        alert(`Contact numbers applied to ${appliedCount} selected page(s)!`);
-        loadConfiguration();
+        const updatedAt = Date.now();
+        let finalConfig = getCurrentConfig();
+        finalConfig.pages = pagesPayload;
+        finalConfig.updatedAt = updatedAt;
 
-        const isStaticDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.port === '5500';
-        if (!isStaticDev && window.location.protocol.startsWith('http')) {
-          fetch('/api/config', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pages: pagesPayload })
-          }).catch(() => {});
+        if (!isStaticEnvironment()) {
+          try {
+            const saved = await saveConfigurationToServer({ pages: pagesPayload, updatedAt });
+            if (saved && saved.master) finalConfig = saved;
+          } catch (err) {
+            alert('Failed to update selected pages: ' + err.message);
+            return;
+          }
         }
+
+        try {
+          localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
+        } catch(e) {}
+        selectedContactPages.clear();
+        renderConfig(finalConfig);
+        alert(`Contact numbers applied to ${appliedCount} selected page(s)!`);
       });
 
-      document.getElementById('btn-reset-selected-pages').addEventListener('click', function() {
+      document.getElementById('btn-reset-selected-pages').addEventListener('click', async function() {
         if (selectedContactPages.size === 0) {
           alert('Please select at least one page to reset.');
           return;
@@ -1336,55 +1355,65 @@
           }
         });
 
-        const config = getCurrentConfig();
-        config.pages = pagesPayload;
-        try {
-          localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(config));
-        } catch(e) {}
-
         const resetCount = selectedContactPages.size;
-        selectedContactPages.clear();
-        alert(`Reset ${resetCount} selected page(s) to master defaults!`);
-        loadConfiguration();
+        const updatedAt = Date.now();
+        let finalConfig = getCurrentConfig();
+        finalConfig.pages = pagesPayload;
+        finalConfig.updatedAt = updatedAt;
 
-        const isStaticDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.port === '5500';
-        if (!isStaticDev && window.location.protocol.startsWith('http')) {
-          fetch('/api/config', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pages: pagesPayload })
-          }).catch(() => {});
+        if (!isStaticEnvironment()) {
+          try {
+            const saved = await saveConfigurationToServer({ pages: pagesPayload, updatedAt });
+            if (saved && saved.master) finalConfig = saved;
+          } catch (err) {
+            alert('Failed to reset selected pages: ' + err.message);
+            return;
+          }
         }
+
+        try {
+          localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
+        } catch(e) {}
+        selectedContactPages.clear();
+        renderConfig(finalConfig);
+        alert(`Reset ${resetCount} selected page(s) to master defaults!`);
       });
 
       // Save Master Numbers
-      document.getElementById('btn-save-master').addEventListener('click', function() {
+      document.getElementById('btn-save-master').addEventListener('click', async function() {
         const call = document.getElementById('master-call').value.trim();
         const wa = document.getElementById('master-wa').value.trim();
         const msg = document.getElementById('master-save-msg');
+        const updatedAt = Date.now();
 
-        const config = getCurrentConfig();
-        config.master = { call: call, whatsapp: wa };
+        let finalConfig = getCurrentConfig();
+        finalConfig.master = { call: call, whatsapp: wa };
+        finalConfig.updatedAt = updatedAt;
+
+        if (!isStaticEnvironment()) {
+          try {
+            msg.style.color = '';
+            msg.textContent = 'Saving...';
+            const saved = await saveConfigurationToServer({ master: { call: call, whatsapp: wa }, updatedAt });
+            if (saved && saved.master) finalConfig = saved;
+          } catch (err) {
+            msg.style.color = '#ff6b6b';
+            msg.textContent = 'Error saving: ' + err.message;
+            return;
+          }
+        }
+
         try {
-          localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(config));
+          localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
         } catch(e) {}
-
+        renderConfig(finalConfig);
+        msg.style.color = '';
         msg.textContent = 'Master numbers updated successfully!';
         setTimeout(() => { msg.textContent = ''; }, 3000);
-        loadConfiguration();
-
-        const isStaticDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.port === '5500';
-        if (!isStaticDev && window.location.protocol.startsWith('http')) {
-          fetch('/api/config', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ master: { call: call, whatsapp: wa } })
-          }).catch(() => {});
-        }
       });
 
       // Save All Pages Numbers
-      document.getElementById('btn-save-all-pages').addEventListener('click', function() {
+      document.getElementById('btn-save-all-pages').addEventListener('click', async function() {
         const pagesPayload = {};
         document.querySelectorAll('.page-call-input').forEach(input => {
           const page = input.getAttribute('data-page');
@@ -1395,27 +1424,45 @@
           };
         });
 
-        const config = getCurrentConfig();
-        config.pages = pagesPayload;
-        try {
-          localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(config));
-        } catch(e) {}
+        const updatedAt = Date.now();
+        let finalConfig = getCurrentConfig();
+        finalConfig.pages = pagesPayload;
+        finalConfig.updatedAt = updatedAt;
 
-        alert('All page numbers saved successfully!');
-        loadConfiguration();
-
-        const isStaticDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.port === '5500';
-        if (!isStaticDev && window.location.protocol.startsWith('http')) {
-          fetch('/api/config', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pages: pagesPayload })
-          }).catch(() => {});
+        if (!isStaticEnvironment()) {
+          try {
+            const saved = await saveConfigurationToServer({ pages: pagesPayload, updatedAt });
+            if (saved && saved.master) finalConfig = saved;
+          } catch (err) {
+            alert('Failed to save page numbers: ' + err.message);
+            return;
+          }
         }
+
+        try {
+          localStorage.setItem('cityhaldwani_contacts_config', JSON.stringify(finalConfig));
+        } catch(e) {}
+        renderConfig(finalConfig);
+        alert('All page numbers saved successfully!');
       });
 
       // Load Analytics & Click Logs
       function loadAnalytics() {
+        if (!isStaticEnvironment()) {
+          fetch(`/api/clicks?fresh=1&_=${Date.now()}`, { cache: 'no-store' })
+            .then(res => res.json())
+            .then(data => {
+              if (data && data.summary) {
+                renderAnalytics(data);
+              }
+            })
+            .catch(() => renderLocalAnalyticsFallback());
+        } else {
+          renderLocalAnalyticsFallback();
+        }
+      }
+
+      function renderLocalAnalyticsFallback() {
         const localLogs = JSON.parse(localStorage.getItem('cityhaldwani_click_logs') || '[]');
         const byPage = {};
         let calls = 0, wa = 0;
@@ -1430,24 +1477,11 @@
         Object.keys(byPage).forEach(k => {
           byPage[k].avgDuration = byPage[k].total > 0 ? Math.round(byPage[k].totalDuration / byPage[k].total) : 0;
         });
-        const localData = {
+        renderAnalytics({
           summary: { totalClicks: localLogs.length, totalCalls: calls, totalWhatsApp: wa, activePagesCount: Object.keys(byPage).length },
           pageBreakdown: Object.values(byPage),
           logs: localLogs
-        };
-        renderAnalytics(localData);
-
-        const isStaticDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.port === '5500';
-        if (!isStaticDev && window.location.protocol.startsWith('http')) {
-          fetch('/api/clicks')
-            .then(res => res.json())
-            .then(data => {
-              if (data && data.summary) {
-                renderAnalytics(data);
-              }
-            })
-            .catch(() => {});
-        }
+        });
       }
 
       function renderAnalytics(data) {
