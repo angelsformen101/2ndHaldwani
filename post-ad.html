@@ -1219,11 +1219,16 @@
 
         let adminPhone = '919876543210';
         try {
-          const cfg = localStorage.getItem('cityhaldwani_com_contacts_config');
-          if (cfg) {
-            const parsed = JSON.parse(cfg);
-            if (parsed.master && parsed.master.whatsapp) {
-              adminPhone = parsed.master.whatsapp.replace(/\D/g, '');
+          if (window.CityHaldwaniTracker && typeof window.CityHaldwaniTracker.getResolvedContacts === 'function') {
+            const resolved = window.CityHaldwaniTracker.getResolvedContacts();
+            if (resolved && resolved.whatsapp) adminPhone = String(resolved.whatsapp).replace(/\D/g, '');
+          } else {
+            const cfg = localStorage.getItem('cityhaldwani_contacts_config');
+            if (cfg) {
+              const parsed = JSON.parse(cfg);
+              if (parsed.master && parsed.master.whatsapp) {
+                adminPhone = parsed.master.whatsapp.replace(/\D/g, '');
+              }
             }
           }
         } catch (e) { }
@@ -1264,9 +1269,9 @@
   </script>
 
   <!-- Contact Manager & Security Shield Scripts -->
-  <script src="js/contacts-config.js" defer></script>
+  <script src="js/contacts-config.js?v=2" defer></script>
   <script src="js/security-shield.js" defer></script>
-  <script src="js/contact-manager.js" defer></script>
+  <script src="js/contact-manager.js?v=2" defer></script>
   <!-- Mobile Navigation Drawer Toggle Script -->
   <script>
     (function () {

@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
+const TEXTDB_CONTACTS_URL = 'https://textdb.dev/api/data/cityhaldwani_cfg_2185232812aa347f';
 const CLOUD_CONTACTS_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a251d2692b3c25';
 const TMP_CONFIG_PATH = '/tmp/ch_contacts_config.json';
 const LOCAL_CONFIG_JS = path.join(process.cwd(), 'js', 'contacts-config.js');
@@ -27,21 +28,51 @@ async function kvCommand(backend, command, ...args) {
   return data.result;
 }
 
+function parseMaybeJson(val) {
+  let out = val;
+  for (let i = 0; i < 2; i++) {
+    if (typeof out === 'string') {
+      try {
+        out = JSON.parse(out);
+      } catch (e) {
+        return null;
+      }
+    }
+  }
+  return out && typeof out === 'object' ? out : null;
+}
+
+function normalizeConfig(cfg) {
+  if (!cfg || !cfg.master) return null;
+  return {
+    updatedAt: Number(cfg.updatedAt || 0),
+    master: {
+      call: String(cfg.master.call || '+919876543210').trim(),
+      whatsapp: String(cfg.master.whatsapp || '919876543210').trim()
+    },
+    pages: (cfg.pages && typeof cfg.pages === 'object') ? cfg.pages : {}
+  };
+}
+
 function readStaticDefaults() {
+  // Environment-variable override support ("variable method")
+  const envRaw = process.env.SITE_CONTACTS_CONFIG || process.env.SITE_CONTACTS_JSON;
+  if (envRaw) {
+    const parsedEnv = normalizeConfig(parseMaybeJson(envRaw));
+    if (parsedEnv) return parsedEnv;
+  }
+
   try {
     if (fs.existsSync(LOCAL_CONFIG_JS)) {
       const content = fs.readFileSync(LOCAL_CONFIG_JS, 'utf8');
       const jsonMatch = content.match(/window\.SITE_CONTACTS_CONFIG\s*=\s*(\{[\s\S]*?\});/);
       if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[1]);
-        return {
-          updatedAt: Number(parsed.updatedAt || 0),
-          master: parsed.master || { call: '+919876543210', whatsapp: '919876543210' },
-          pages: parsed.pages || {}
-        };
+        const parsed = normalizeConfig(parseMaybeJson(jsonMatch[1]));
+        if (parsed) return parsed;
       }
     }
   } catch (err) { }
+
   return {
     updatedAt: 0,
     master: { call: '+919876543210', whatsapp: '919876543210' },
@@ -64,6 +95,67 @@ function tryWriteLocalFiles(data) {
   return saved;
 }
 
+async function fetchTextDbConfig() {
+  try {
+    const r = await fetch(TEXTDB_CONTACTS_URL + '?_=' + Date.now(), {
+      headers: { Accept: 'text/plain, application/json' },
+      cache: 'no-store'
+    });
+    if (!r.ok) return null;
+    const text = await r.text();
+    return normalizeConfig(parseMaybeJson(text));
+  } catch (e) {
+    return null;
+  }
+}
+
+async function fetchRestfulConfig() {
+  try {
+    const r = await fetch(CLOUD_CONTACTS_URL + '?_=' + Date.now(), {
+      headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
+      cache: 'no-store'
+    });
+    if (!r.ok) return null;
+    const obj = await r.json();
+    return obj && obj.data ? normalizeConfig(obj.data) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function loadBestConfig(kv) {
+  const candidates = [readStaticDefaults()];
+
+  if (memCache.config) candidates.push(memCache.config);
+
+  try {
+    if (fs.existsSync(TMP_CONFIG_PATH)) {
+      const tmp = normalizeConfig(parseMaybeJson(fs.readFileSync(TMP_CONFIG_PATH, 'utf8')));
+      if (tmp) candidates.push(tmp);
+    }
+  } catch (e) { }
+
+  const checks = [fetchTextDbConfig(), fetchRestfulConfig()];
+  if (kv) {
+    checks.push(
+      kvCommand(kv, 'GET', 'ch:contacts_config')
+        .then(raw => normalizeConfig(parseMaybeJson(raw)))
+        .catch(() => null)
+    );
+  }
+
+  const results = await Promise.all(checks);
+  results.forEach(c => { if (c) candidates.push(c); });
+
+  let best = candidates[0];
+  for (const c of candidates) {
+    if (Number(c.updatedAt || 0) >= Number(best.updatedAt || 0)) {
+      best = c;
+    }
+  }
+  return best;
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -78,54 +170,14 @@ module.exports = async function handler(req, res) {
 
   if (req.method === 'GET') {
     const forceFresh = req.query && (req.query.fresh === '1' || req.query.fresh === 'true');
-    if (!forceFresh && memCache.config && (Date.now() - memCache.ts) < 10000) {
+    if (!forceFresh && memCache.config && (Date.now() - memCache.ts) < 5000) {
       return res.status(200).json(memCache.config);
     }
 
-    // 1. Check Vercel KV / Upstash Redis
-    if (kv) {
-      try {
-        const raw = await kvCommand(kv, 'GET', 'ch:contacts_config');
-        if (raw) {
-          const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-          if (parsed && parsed.master) {
-            memCache = { ts: Date.now(), config: parsed };
-            return res.status(200).json(parsed);
-          }
-        }
-      } catch (e) { }
-    }
-
-    // 2. Fetch persistent CityHaldwani cloud JSON store
-    try {
-      const r = await fetch(CLOUD_CONTACTS_URL + '?_=' + Date.now(), {
-        headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
-        cache: 'no-store'
-      });
-      if (r.ok) {
-        const obj = await r.json();
-        if (obj && obj.data && obj.data.master) {
-          const cfg = {
-            updatedAt: Number(obj.data.updatedAt || 0),
-            master: obj.data.master,
-            pages: obj.data.pages || {}
-          };
-          memCache = { ts: Date.now(), config: cfg };
-          try { fs.writeFileSync(TMP_CONFIG_PATH, JSON.stringify(cfg, null, 2), 'utf8'); } catch (e) { }
-          return res.status(200).json(cfg);
-        }
-      }
-    } catch (e) { }
-
-    // 3. Fallback /tmp or static defaults
-    try {
-      if (fs.existsSync(TMP_CONFIG_PATH)) {
-        const tmp = JSON.parse(fs.readFileSync(TMP_CONFIG_PATH, 'utf8'));
-        if (tmp && tmp.master) return res.status(200).json(tmp);
-      }
-    } catch (e) { }
-
-    return res.status(200).json(readStaticDefaults());
+    const best = await loadBestConfig(kv);
+    memCache = { ts: Date.now(), config: best };
+    try { fs.writeFileSync(TMP_CONFIG_PATH, JSON.stringify(best, null, 2), 'utf8'); } catch (e) { }
+    return res.status(200).json(best);
   }
 
   if (req.method === 'POST') {
@@ -138,32 +190,8 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Missing request body' });
       }
 
-      // Load newest known state before merging
-      let current = readStaticDefaults();
-      if (kv) {
-        try {
-          const raw = await kvCommand(kv, 'GET', 'ch:contacts_config');
-          if (raw) {
-            const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-            if (parsed && parsed.master) current = parsed;
-          }
-        } catch (e) { }
-      } else {
-        try {
-          const r = await fetch(CLOUD_CONTACTS_URL + '?_=' + Date.now(), {
-            headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
-            cache: 'no-store'
-          });
-          if (r.ok) {
-            const obj = await r.json();
-            if (obj && obj.data && obj.data.master) current = obj.data;
-          }
-        } catch (e) {
-          if (fs.existsSync(TMP_CONFIG_PATH)) {
-            current = JSON.parse(fs.readFileSync(TMP_CONFIG_PATH, 'utf8'));
-          }
-        }
-      }
+      const current = Object.assign({}, await loadBestConfig(kv));
+      current.pages = Object.assign({}, current.pages || {});
 
       if (body.master && typeof body.master === 'object') {
         current.master = {
@@ -173,7 +201,7 @@ module.exports = async function handler(req, res) {
       }
 
       if (body.pages && typeof body.pages === 'object') {
-        const nextPages = Object.assign({}, current.pages || {});
+        const nextPages = Object.assign({}, current.pages);
         Object.keys(body.pages).forEach(k => {
           const item = body.pages[k] || {};
           nextPages[k] = {
@@ -184,44 +212,50 @@ module.exports = async function handler(req, res) {
         current.pages = nextPages;
       }
 
-      current.updatedAt = Number(body.updatedAt || Date.now());
+      current.updatedAt = Math.max(Date.now(), Number(body.updatedAt || 0));
       memCache = { ts: Date.now(), config: current };
       const localSaved = tryWriteLocalFiles(current);
 
-      let storage = localSaved ? 'local' : 'ephemeral';
+      let storage = localSaved ? 'local' : 'tmp';
       let cloudSaved = false;
+
+      const writeTasks = [];
       if (kv) {
-        try {
-          await kvCommand(kv, 'SET', 'ch:contacts_config', JSON.stringify(current));
-          cloudSaved = true;
-          storage = 'kv';
-        } catch (e) { }
+        writeTasks.push(
+          kvCommand(kv, 'SET', 'ch:contacts_config', JSON.stringify(current))
+            .then(() => { cloudSaved = true; storage = 'kv'; })
+            .catch(() => {})
+        );
       }
 
-      if (!cloudSaved) {
-        try {
-          const putRes = await fetch(CLOUD_CONTACTS_URL, {
-            method: 'PUT',
-            headers: {
-              'User-Agent': BROWSER_UA,
-              'Content-Type': 'application/json',
-              Accept: 'application/json'
-            },
-            body: JSON.stringify({
-              name: 'cityhaldwani_contacts_v1',
-              data: current
-            })
-          });
-          if (putRes.ok) {
-            cloudSaved = true;
-            storage = 'cloud-json';
-          }
-        } catch (e) { }
-      }
+      writeTasks.push(
+        fetch(TEXTDB_CONTACTS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(current)
+        })
+          .then(r => { if (r.ok) { cloudSaved = true; if (storage !== 'kv') storage = 'cloud-textdb'; } })
+          .catch(() => {})
+      );
 
-      if (!cloudSaved && !localSaved) {
-        storage = 'tmp';
-      }
+      writeTasks.push(
+        fetch(CLOUD_CONTACTS_URL, {
+          method: 'PUT',
+          headers: {
+            'User-Agent': BROWSER_UA,
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          body: JSON.stringify({
+            name: 'cityhaldwani_contacts_v1',
+            data: current
+          })
+        })
+          .then(r => { if (r.ok) { cloudSaved = true; if (storage === 'tmp' || storage === 'local') storage = 'cloud-json'; } })
+          .catch(() => {})
+      );
+
+      await Promise.all(writeTasks);
 
       return res.status(200).json({ success: true, cloudSaved, localSaved, storage, config: current });
     } catch (e) {

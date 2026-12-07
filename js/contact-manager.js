@@ -151,14 +151,37 @@
     return "Hello CityHaldwani, I am contacting for call girl or escort girl service. Please share available profiles and details.";
   }
 
+  function formatDisplayNumber(num) {
+    const clean = String(num || '').trim();
+    const digits = clean.replace(/\D+/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) {
+      return '+91 ' + digits.slice(2, 7) + ' ' + digits.slice(7);
+    }
+    if (digits.length === 10) {
+      return '+91 ' + digits.slice(0, 5) + ' ' + digits.slice(5);
+    }
+    return clean;
+  }
+
+  function maybeUpdateAnchorNumberText(el, formattedDisplay) {
+    if (!el || el.children.length > 0) return;
+    const raw = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (/^\+?(?:91[\s\-]*)?\d[\d\s\-]{7,}$/.test(raw)) {
+      el.textContent = formattedDisplay;
+    }
+  }
+
   function applyContacts() {
     const resolved = getResolvedContacts();
     const cleanTel = formatTelNumber(resolved.call);
     const cleanWa = formatWaNumber(resolved.whatsapp);
+    const displayTel = formatDisplayNumber(cleanTel);
+    const displayWa = formatDisplayNumber(cleanWa);
     const defaultPageMsg = getAutoWhatsAppMessage(resolved.pageKey);
 
     document.querySelectorAll('a[href^="tel:"], .btn-call, .action-call, [data-contact="call"]').forEach(function (el) {
       el.setAttribute('href', 'tel:' + cleanTel);
+      maybeUpdateAnchorNumberText(el, displayTel);
       if (!el.dataset.boundTrack) {
         el.dataset.boundTrack = '1';
         el.addEventListener('click', function () {
@@ -179,6 +202,7 @@
       el.setAttribute('href', waUrl);
       el.setAttribute('target', '_blank');
       el.setAttribute('rel', 'noopener noreferrer');
+      maybeUpdateAnchorNumberText(el, displayWa);
       if (!el.dataset.boundTrack) {
         el.dataset.boundTrack = '1';
         el.addEventListener('click', function () {
@@ -186,6 +210,21 @@
           const lbl = profileName || (isFloat ? 'Floating WhatsApp Icon' : 'Direct WhatsApp Button');
           trackClick('whatsapp', lbl);
         });
+      }
+    });
+
+    document.querySelectorAll('[data-contact-var="call"], [data-contact="phone-display"]').forEach(function (el) {
+      el.textContent = displayTel;
+      if (el.tagName === 'A') el.setAttribute('href', 'tel:' + cleanTel);
+    });
+    document.querySelectorAll('[data-contact-var="whatsapp"]').forEach(function (el) {
+      el.textContent = displayWa;
+      if (el.tagName === 'A') el.setAttribute('href', 'https://api.whatsapp.com/send?phone=' + cleanWa + '&text=' + encodeURIComponent(defaultPageMsg));
+    });
+
+    document.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+      if (s.textContent.indexOf('"telephone"') !== -1) {
+        s.textContent = s.textContent.replace(/"telephone":\s*"[^"]+"/g, '"telephone": "' + cleanTel + '"');
       }
     });
 
@@ -252,7 +291,7 @@
     const isLiveServer5500 = window.location.port === '5500';
     if (isLiveServer5500 || !window.location.protocol.startsWith('http')) return;
 
-    fetch('/api/config?t=' + Date.now(), { cache: 'no-store' })
+    fetch('/api/config?fresh=1&_=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (remoteCfg) {
         if (!remoteCfg || !remoteCfg.master) return;
@@ -268,8 +307,11 @@
             }
           }
         } catch (e) { }
+
         const remoteTs = Number(remoteCfg.updatedAt || 0);
-        if (!hasLocal || remoteTs > localTs) {
+        const recentLocalEdit = hasLocal && localTs > remoteTs && (Date.now() - localTs) < 120000;
+        if (!recentLocalEdit && (!hasLocal || remoteTs !== localTs || remoteTs > 0)) {
+          window.SITE_CONTACTS_CONFIG = remoteCfg;
           try {
             localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(remoteCfg));
           } catch (e) { }
@@ -329,6 +371,7 @@
   window.CityHaldwaniTracker = {
     track: trackClick,
     refresh: applyContacts,
-    sync: syncRemoteContacts
+    sync: syncRemoteContacts,
+    getResolvedContacts: getResolvedContacts
   };
 })();

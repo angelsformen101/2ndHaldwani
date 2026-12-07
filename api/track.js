@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
+const TEXTDB_CLICKS_URL = 'https://textdb.dev/api/data/cityhaldwani_clk_f1af2ec9f0e0439b';
 const TMP_LOGS_PATH = '/tmp/ch_clicks_logs.json';
 const LOCAL_LOGS_FILE = path.join(process.cwd(), 'data_clicks.json');
 
@@ -23,7 +24,29 @@ async function kvCommand(backend, command, ...args) {
   return data.result;
 }
 
-function loadLocalLogs() {
+function parseLogsPayload(raw) {
+  let out = raw;
+  for (let i = 0; i < 2; i++) {
+    if (typeof out === 'string') {
+      try { out = JSON.parse(out); } catch (e) { return null; }
+    }
+  }
+  if (Array.isArray(out)) return out;
+  if (out && Array.isArray(out.logs)) return out.logs;
+  return null;
+}
+
+async function loadCloudOrLocalLogs() {
+  try {
+    const r = await fetch(TEXTDB_CLICKS_URL + '?_=' + Date.now(), {
+      headers: { Accept: 'text/plain, application/json' },
+      cache: 'no-store'
+    });
+    if (r.ok) {
+      const parsed = parseLogsPayload(await r.text());
+      if (parsed) return parsed;
+    }
+  } catch (e) { }
   try {
     if (fs.existsSync(TMP_LOGS_PATH)) return JSON.parse(fs.readFileSync(TMP_LOGS_PATH, 'utf8'));
   } catch (e) { }
@@ -33,10 +56,17 @@ function loadLocalLogs() {
   return [];
 }
 
-function saveLocalLogs(logs) {
+async function saveCloudAndLocalLogs(logs) {
   const sliced = Array.isArray(logs) ? logs.slice(0, 2000) : [];
   try { fs.writeFileSync(TMP_LOGS_PATH, JSON.stringify(sliced), 'utf8'); } catch (e) { }
   try { fs.writeFileSync(LOCAL_LOGS_FILE, JSON.stringify(sliced, null, 2), 'utf8'); } catch (e) { }
+  try {
+    await fetch(TEXTDB_CLICKS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ updatedAt: Date.now(), logs: sliced })
+    });
+  } catch (e) { }
 }
 
 module.exports = async function handler(req, res) {
@@ -81,11 +111,13 @@ module.exports = async function handler(req, res) {
         } catch (e) { }
       }
 
-      const logs = loadLocalLogs();
-      logs.unshift(logEntry);
-      saveLocalLogs(logs);
+      const logs = await loadCloudOrLocalLogs();
+      if (!logs.some(l => l && l.id === logEntry.id)) {
+        logs.unshift(logEntry);
+      }
+      await saveCloudAndLocalLogs(logs);
 
-      return res.status(200).json({ success: true, storage: 'tmp', entry: logEntry });
+      return res.status(200).json({ success: true, storage: 'cloud-textdb', entry: logEntry });
     } catch (err) {
       return res.status(500).json({ error: err.message });
     }
